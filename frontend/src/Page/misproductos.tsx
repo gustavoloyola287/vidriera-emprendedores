@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Eye, Edit, Trash2, Image as ImageIcon, Loader2, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
-
+import { resolverEmprendedorId } from '../utils/idHelper';  // Importa la función resolverEmprendedorId
 // ✅ Interfaz alineada al ProductoDTO del backend
 export interface Producto {
     id: number;
@@ -117,8 +117,7 @@ export const MisProductos: React.FC = () => {
         setErrorApi(null);
 
         const token = getToken();
-        const emprendedorId = getEmprendedorId();
-
+        const emprendedorId = resolverEmprendedorId(getEmprendedorId());
         if (!token || !emprendedorId) {
             setErrorApi('Error de autenticación. Iniciá sesión nuevamente.');
             mostrarToast('Error de autenticación', 'danger');
