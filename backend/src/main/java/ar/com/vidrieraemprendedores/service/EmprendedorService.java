@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -184,6 +185,9 @@ public class EmprendedorService implements IEmprendedorService {
     }
     if (datos.get("telefono") != null && !datos.get("telefono").isBlank()) {
         emp.setTelefono(datos.get("telefono").trim());
+    }
+    if (datos.get("instagram") != null) {
+        emp.setInstagram(datos.get("instagram").trim());
     }
     
     emprendedorRepository.save(emp);

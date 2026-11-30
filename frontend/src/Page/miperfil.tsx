@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Loader2, Send, CheckCircle2, AlertTriangle, XCircle, Camera, AtSign, Share2, Globe } from 'lucide-react';
+import { Loader2, Send, CheckCircle2, AlertTriangle, XCircle, Camera, AtSign } from 'lucide-react';
 
 export interface EmprendedorPerfil {
     id: number;
@@ -10,8 +10,6 @@ export interface EmprendedorPerfil {
     email: string;
     telefono: string;
     instagram: string;
-    facebook: string;
-    web: string;
 }
 
 export const MiPerfil: React.FC = () => {
@@ -23,9 +21,7 @@ export const MiPerfil: React.FC = () => {
         nombreEmprendimiento: '',
         email: '',
         telefono: '',
-        instagram: '',
-        facebook: '',
-        web: ''
+        instagram: ''
     });
 
     const [previewImagen, setPreviewImagen] = useState<string | null>(null);
@@ -67,7 +63,8 @@ export const MiPerfil: React.FC = () => {
                         descripcion: data.descripcion || '',
                         nombreEmprendimiento: data.nombreEmprendimiento || '',
                         email: data.email || '',
-                        telefono: data.telefono || ''
+                        telefono: data.telefono || '',
+                        instagram: data.instagram || ''
                     }));
                 } else {
                     mostrarToast('No se pudieron cargar los datos del perfil', 'danger');
@@ -83,20 +80,81 @@ export const MiPerfil: React.FC = () => {
         cargarPerfil();
     }, []);
 
+    // ✅ Cargar foto de perfil existente al montar
+    useEffect(() => {
+        const cargarFoto = async () => {
+            try {
+                const response = await fetch('http://localhost:8080/api/emprendedor/perfil/foto', {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.url) {
+                        setPreviewImagen(data.url);
+                    }
+                }
+            } catch (error) {
+                console.error('Error al cargar foto:', error);
+            }
+        };
+
+        cargarFoto();
+    }, []);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files && e.target.files[0]) {
-            const archivo = e.target.files[0];
-            setFormData(prev => ({ ...prev, fotoperfil: archivo }));
-            setPreviewImagen(URL.createObjectURL(archivo));
+    const subirFotoPerfil = async (archivo: File) => {
+        const formData = new FormData();
+        formData.append('foto', archivo);
+
+        try {
+            const response = await fetch('http://localhost:8080/api/emprendedor/perfil/foto', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                },
+                body: formData
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setPreviewImagen(data.url);
+                mostrarToast("Foto de perfil actualizada", "success");
+            } else {
+                const errorData = await response.json().catch(() => null);
+                mostrarToast(errorData?.error || "Error al subir la foto", "danger");
+            }
+        } catch (error) {
+            console.error('Error al subir foto:', error);
+            mostrarToast("Error de conexión al subir la foto", "danger");
         }
     };
 
-    // ✅ Envío real al backend
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) {
+            const archivo = e.target.files[0];
+
+            if (archivo.size > 2 * 1024 * 1024) {
+                mostrarToast("La imagen no debe superar 2MB", "warning");
+                return;
+            }
+
+            const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+            if (!validTypes.includes(archivo.type)) {
+                mostrarToast("Formato no válido. Usá JPG, PNG o WEBP", "warning");
+                return;
+            }
+
+            setPreviewImagen(URL.createObjectURL(archivo));
+            subirFotoPerfil(archivo);
+        }
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -123,7 +181,8 @@ export const MiPerfil: React.FC = () => {
                     nombreCompleto: formData.nombreCompleto,
                     nombreEmprendimiento: formData.nombreEmprendimiento,
                     descripcion: formData.descripcion,
-                    telefono: formData.telefono
+                    telefono: formData.telefono,
+                    instagram: formData.instagram
                 })
             });
 
@@ -307,55 +366,25 @@ export const MiPerfil: React.FC = () => {
                         ></textarea>
                     </div>
 
-                    {/* Redes Sociales (no se persisten por ahora) */}
+                    {/* Instagram */}
                     <hr className="my-4" />
-                    <h5 className="fw-bold text-dark mb-3 text-start fs-6">Redes Sociales y Enlaces Oficiales</h5>
+                    <h5 className="fw-bold text-dark mb-3 text-start fs-6">Redes Sociales</h5>
                     <p className="text-muted small mb-3 text-start">
-                        Estos campos están disponibles pero aún no se guardan en la base de datos.
+                        Estos enlaces se mostrarán en tu perfil público.
                     </p>
 
-                    <div className="row g-3 mb-4">
-                        <div className="col-md-4 text-start">
-                            <label className="form-label fw-semibold text-secondary small d-flex align-items-center gap-1">
-                                <AtSign size={16} className="text-danger" /> Instagram
-                            </label>
-                            <input
-                                type="text"
-                                className="form-control"
-                                name="instagram"
-                                placeholder="@tuemprendimiento"
-                                value={formData.instagram}
-                                onChange={handleChange}
-                            />
-                        </div>
-
-                        <div className="col-md-4 text-start">
-                            <label className="form-label fw-semibold text-secondary small d-flex align-items-center gap-1">
-                                <Share2 size={16} className="text-primary" /> Facebook
-                            </label>
-                            <input
-                                type="text"
-                                className="form-control"
-                                name="facebook"
-                                placeholder="facebook.com/tuemprendimiento"
-                                value={formData.facebook}
-                                onChange={handleChange}
-                            />
-                        </div>
-
-                        <div className="col-md-4 text-start">
-                            <label className="form-label fw-semibold text-secondary small d-flex align-items-center gap-1">
-                                <Globe size={16} className="text-secondary" /> Sitio Web / Tienda
-                            </label>
-                            <input
-                                type="text"
-                                className="form-control"
-                                name="web"
-                                placeholder="https://tusitio.com"
-                                value={formData.web}
-                                onChange={handleChange}
-                            />
-                        </div>
+                    <div className="mb-4 text-start">
+                        <label className="form-label fw-semibold text-secondary small d-flex align-items-center gap-1">
+                            <AtSign size={16} className="text-danger" /> Instagram
+                        </label>
+                        <input
+                            type="text"
+                            className="form-control"
+                            name="instagram"
+                            placeholder="@tuemprendimiento"
+                            value={formData.instagram}
+                            onChange={handleChange}
+                        />
                     </div>
 
                     <div className="d-flex justify-content-end">

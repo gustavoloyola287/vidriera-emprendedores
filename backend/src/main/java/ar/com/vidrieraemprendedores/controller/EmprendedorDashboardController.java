@@ -3,14 +3,20 @@ package ar.com.vidrieraemprendedores.controller;
 import ar.com.vidrieraemprendedores.dto.EmprendedorDashboardStatsDTO;
 import ar.com.vidrieraemprendedores.dto.ProductoDTO;
 import ar.com.vidrieraemprendedores.models.Emprendedor;
+import ar.com.vidrieraemprendedores.models.FotoPerfil;
+import ar.com.vidrieraemprendedores.repository.FotoPerfilRepository;
+import ar.com.vidrieraemprendedores.service.IEmprendedorService;
 import ar.com.vidrieraemprendedores.service.IProductoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/emprendedor")
@@ -18,6 +24,8 @@ import java.util.List;
 public class EmprendedorDashboardController {
 
     private final IProductoService productoService;
+    private final IEmprendedorService emprendedorService; // ✅ AGREGADO
+    private final FotoPerfilRepository fotoPerfilRepository; // ✅ AGREGADO
 
     // 1. Obtener estadísticas para las tarjetitas superiores del Dashboard
     @GetMapping("/stats")
@@ -41,7 +49,7 @@ public class EmprendedorDashboardController {
         return ResponseEntity.ok(productos);
     }
 
-    // 3. Crear un nuevo producto con la validación de MÁXIMO 5 PRODUCTOS
+    // 3. Crear un nuevo producto con la validación de MÁXIMO 15 PRODUCTOS
     @PostMapping("/productos")
     public ResponseEntity<?> crearProducto(
             @AuthenticationPrincipal Emprendedor emprendedor,
@@ -97,7 +105,8 @@ public class EmprendedorDashboardController {
             "nombreEmprendimiento", emprendedor.getNombreEmprendimiento() != null ? emprendedor.getNombreEmprendimiento() : "",
             "descripcion", emprendedor.getDescripcion() != null ? emprendedor.getDescripcion() : "",
             "email", emprendedor.getEmail(),
-            "telefono", emprendedor.getTelefono() != null ? emprendedor.getTelefono() : ""
+            "telefono", emprendedor.getTelefono() != null ? emprendedor.getTelefono() : "",
+            "instagram", emprendedor.getInstagram() != null ? emprendedor.getInstagram() : ""
         );
         return ResponseEntity.ok(perfil);
     }
@@ -113,5 +122,62 @@ public class EmprendedorDashboardController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
+    }
+
+    // 8. Subir foto de perfil
+    @PostMapping("/perfil/foto")
+    public ResponseEntity<?> subirFotoPerfil(
+            @AuthenticationPrincipal Emprendedor emprendedor,
+            @RequestParam("foto") MultipartFile foto) {
+
+        try {
+            // Validaciones
+            if (foto.isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "El archivo está vacío"));
+            }
+
+            if (foto.getSize() > 2 * 1024 * 1024) {
+                return ResponseEntity.badRequest().body(Map.of("error", "La imagen no debe superar 2MB"));
+            }
+
+            String contentType = foto.getContentType();
+            if (contentType == null || !contentType.startsWith("image/")) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Solo se permiten imágenes"));
+            }
+
+            // Buscar si ya existe una foto para este emprendedor y borrarla
+            FotoPerfil existente = fotoPerfilRepository.findByEmprendedorId(emprendedor.getId()).orElse(null);
+            if (existente != null) {
+                fotoPerfilRepository.delete(existente);
+            }
+
+            // Crear nueva foto
+            FotoPerfil fotoPerfil = new FotoPerfil();
+            fotoPerfil.setEmprendedorId(emprendedor.getId());
+            fotoPerfil.setContentType(contentType);
+            fotoPerfil.setTamaño(foto.getSize());
+
+            String base64 = "data:" + contentType + ";base64," +
+                            Base64.getEncoder().encodeToString(foto.getBytes());
+            fotoPerfil.setImagenBase64(base64);
+
+            fotoPerfilRepository.save(fotoPerfil);
+
+            return ResponseEntity.ok(Map.of("message", "Foto de perfil actualizada", "url", base64));
+
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Error al procesar la imagen: " + e.getMessage()));
+        }
+    }
+
+    // 9. Obtener foto de perfil
+    @GetMapping("/perfil/foto")
+    public ResponseEntity<?> obtenerFotoPerfil(@AuthenticationPrincipal Emprendedor emprendedor) {
+        FotoPerfil foto = fotoPerfilRepository.findByEmprendedorId(emprendedor.getId()).orElse(null);
+        if (foto == null) {
+            return ResponseEntity.ok(Map.of("url", ""));
+        }
+        return ResponseEntity.ok(Map.of("url", foto.getImagenBase64(), "contentType", foto.getContentType()));
     }
 }

@@ -2,6 +2,7 @@ package ar.com.vidrieraemprendedores.service;
 
 import ar.com.vidrieraemprendedores.models.Emprendedor;
 import java.util.List;
+import java.util.Map;
 
 public interface IEmprendedorService {
     

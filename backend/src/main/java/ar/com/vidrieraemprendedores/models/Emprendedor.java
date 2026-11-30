@@ -36,6 +36,8 @@ public class Emprendedor implements UserDetails {
     @Column(nullable = false)
     private String password;
 
+    private String instagram; 
+
     @Enumerated(EnumType.STRING)
     private Rol rol;
 
