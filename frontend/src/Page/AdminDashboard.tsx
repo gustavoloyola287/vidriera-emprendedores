@@ -5,12 +5,12 @@ import {
     Users, ShieldCheck, Package, LogOut, Home, MessageSquare, 
     Bell, Check, X, Tags, UserPlus, AlertTriangle, Loader2, Mail, CheckCircle2, XCircle 
 } from 'lucide-react';
-import { UsuariosView } from './Emprendedoresview';
-import { ProductosView } from './Productosview';
-import { ModeracionView } from './Moderacionview';
-import { CategoriasView } from './Categoriasview';
+import { UsuariosView } from './emprendedoresview';
+import { ProductosView } from './productosview';
+import { ModeracionView } from './moderacionview';
+import { CategoriasView } from './categoriasview';
 import { ChatInterno } from '../components/ChatInterno';
-import { AdminsView } from './Adminsview';
+import { AdminsView } from './AdminsView';
 
 const UsuariosViewWithActions = UsuariosView as React.ComponentType<{
     onEmprendedorCreado: () => void;
@@ -510,6 +510,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isSuperAdmin = f
                                 <Home size={18} /> Inicio
                             </button>
                         </li>
+
+                        {isSuperAdmin && (
+                            <li className="nav-item">
+                                <button 
+                                    className={`nav-link w-100 d-flex align-items-center gap-2 text-start ${activeTab === 'admins' ? 'active bg-primary' : 'text-dark'}`}
+                                    onClick={() => setActiveTab('admins')}
+                                >
+                                    <UserPlus size={18} /> Administradores
+                                </button>
+                            </li>
+                        )}
+
                         <li className="nav-item">
                             <button 
                                 className={`nav-link w-100 d-flex align-items-center gap-2 text-start ${activeTab === 'emprendedores' ? 'active bg-primary' : 'text-dark'}`}
@@ -551,16 +563,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ isSuperAdmin = f
                             </button>
                         </li>
                         
-                        {isSuperAdmin && (
-                            <li className="nav-item">
-                                <button 
-                                    className={`nav-link w-100 d-flex align-items-center gap-2 text-start ${activeTab === 'admins' ? 'active bg-primary' : 'text-dark'}`}
-                                    onClick={() => setActiveTab('admins')}
-                                >
-                                    <UserPlus size={18} /> Administradores
-                                </button>
-                            </li>
-                        )}
+                        
                     </ul>
 
                     <button 

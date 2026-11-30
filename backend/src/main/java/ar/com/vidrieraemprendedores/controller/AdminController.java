@@ -2,6 +2,7 @@ package ar.com.vidrieraemprendedores.controller;
 
 import ar.com.vidrieraemprendedores.dto.AdminDashboardStatsDTO;
 import ar.com.vidrieraemprendedores.dto.CrearAdminDTO;
+import ar.com.vidrieraemprendedores.dto.EmprendedorDTO;
 import ar.com.vidrieraemprendedores.dto.ProductoDTO;
 import ar.com.vidrieraemprendedores.models.Emprendedor;
 import ar.com.vidrieraemprendedores.models.Rol;
@@ -11,7 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import java.util.stream.Collectors;
+import ar.com.vidrieraemprendedores.dto.AdminDTO;
+import jakarta.validation.Valid;
 
 import java.util.Collections;
 import java.util.List;
@@ -112,7 +115,7 @@ public class AdminController {
 
     // 7. Crear administrador
     @PostMapping("/crear-admin")
-    public ResponseEntity<?> crearAdministrador(@RequestBody CrearAdminDTO crearAdminDTO) {
+    public ResponseEntity<?> crearAdministrador(@RequestBody @Valid CrearAdminDTO crearAdminDTO) {
         try {
             Emprendedor nuevoAdmin = emprendedorService.crearAdministrador(
                 crearAdminDTO.getNombre(),
@@ -139,8 +142,16 @@ public class AdminController {
 
     // 9. Listar administradores
     @GetMapping("/listar-admins")
-    public ResponseEntity<List<Emprendedor>> listarAdministradores() {
-        List<Emprendedor> admins = emprendedorService.listarAdministradores();
+    public ResponseEntity<List<AdminDTO>> listarAdministradores() {
+        List<AdminDTO> admins = emprendedorService.listarAdministradores().stream()
+                .map(a -> new AdminDTO(
+                        a.getId(),
+                        a.getNombreCompleto(),
+                        a.getEmail(),
+                        a.getRol().name(),
+                        a.getEstado()
+                ))
+                .collect(Collectors.toList());
         return ResponseEntity.ok(admins);
     }
 
@@ -180,10 +191,22 @@ public class AdminController {
         return ResponseEntity.ok(Map.of("message", "OK"));
     }
 
-    // Endpoint para que el admin vea TODOS (incluyendo suspendidos)
+   // Endpoint para que el admin vea TODOS los emprendedores (DTO sin datos sensibles)
     @GetMapping("/emprendedores/todos")
-    public ResponseEntity<List<Emprendedor>> listarTodosParaAdmin() {
-        return ResponseEntity.ok(emprendedorService.listarTodosLosEmprendedores());
+    public ResponseEntity<List<EmprendedorDTO>> listarTodosParaAdmin() {
+    List<EmprendedorDTO> emprendedores = emprendedorService.listarTodosLosEmprendedores().stream()
+            .map(e -> new EmprendedorDTO(
+                    e.getId(),
+                    e.getNombreCompleto(),
+                    e.getNombreEmprendimiento(),
+                    e.getDescripcion(),
+                    e.getEmail(),
+                    e.getTelefono(),
+                    e.getRol() != null ? e.getRol().name() : "ROLE_EMPRENDEDOR",
+                    e.getEstado()
+            ))
+            .collect(Collectors.toList());
+    return ResponseEntity.ok(emprendedores);
     }
 
     //Listar todos los productos para moderacion

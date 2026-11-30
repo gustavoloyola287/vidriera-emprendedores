@@ -73,7 +73,7 @@ export const AdminsView: React.FC<AdminsViewProps> = ({ onAdminCreado }) => {
                 
                 return {
                     id: emp.id,
-                    nombre: emp.nombre_completo || emp.nombre || 'Sin nombre',
+                    nombre: emp.nombreCompleto || emp.nombre || 'Sin nombre',
                     email: emp.email || 'Sin email',
                     rol: rolNormalizado,
                     estado: emp.estado || 'ACTIVO'
@@ -368,7 +368,7 @@ export const AdminsView: React.FC<AdminsViewProps> = ({ onAdminCreado }) => {
                                             <td className="fw-semibold">{admin.nombre}</td>
                                             <td>{admin.email}</td>
                                             <td>
-                                                <span className={`badge ${admin.rol === 'SUPER_ADMIN' ? 'bg-purple text-white' : 'bg-info text-dark'}`}>
+                                                <span className={`badge ${admin.rol === 'SUPER_ADMIN' ? 'bg-primary text-white' : 'bg-info text-dark'}`}>
                                                     {admin.rol === 'SUPER_ADMIN' ? 'Super Admin' : 'Admin'}
                                                 </span>
                                             </td>

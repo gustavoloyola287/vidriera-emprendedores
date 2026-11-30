@@ -2,9 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Search, Edit, Ban, Trash2, CheckCircle2, Plus, RefreshCw, AlertTriangle, XCircle } from 'lucide-react';
 import ModalNuevoEmprendedor from '../components/modalemprendedor';
 
-// ✅ Rutas separadas: lectura pública vs. administración
-const API_URL = 'http://localhost:8080/api/emprendedores';
-const API_URL_ADMIN = 'http://localhost:8080/api/admin/emprendedores';
+// ✅ CORREGIDO: Solo usamos el endpoint de administración (el público ahora devuelve productos)
+const API_URL_ADMIN = 'http://localhost:8080/api/admin/emprendedores/todos';
 
 export interface Usuario {
     id: number;
@@ -69,7 +68,8 @@ export const UsuariosView: React.FC = () => {
         setCargando(true);
         setErrorApi(null);
         try {
-            const response = await fetch(API_URL, {
+            // ✅ CORREGIDO: Llamamos al endpoint de administración que devuelve EmprendedorDTO
+            const response = await fetch(API_URL_ADMIN, {
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
             if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
@@ -85,8 +85,8 @@ export const UsuariosView: React.FC = () => {
 
                 return {
                     id: emp.id,
-                    nombre: emp.nombreCompleto || emp.nombre_completo || emp.nombre || 'Sin nombre',
-                    nombreEmprendimiento: emp.nombreEmprendimiento || emp.nombre_emprendimiento || '',
+                    nombre: emp.nombreCompleto || 'Sin nombre',
+                    nombreEmprendimiento: emp.nombreEmprendimiento || '',
                     email: emp.email || 'Sin email',
                     telefono: emp.telefono || '',
                     rol: rolNormalizado,
@@ -96,7 +96,7 @@ export const UsuariosView: React.FC = () => {
 
             setUsuarios(usuariosMapeados);
         } catch (err: any) {
-            console.error("Error al conectar con EmprendedorController:", err);
+            console.error("Error al conectar con el endpoint de administración:", err);
             setErrorApi("No se pudo conectar con el servidor backend.");
             mostrarToast("Error al conectar con el servidor", "danger");
         } finally {
@@ -119,11 +119,11 @@ export const UsuariosView: React.FC = () => {
         });
     }, [usuarios]);
 
-    // ✅ FIX 1: Eliminar apuntando al endpoint de administración
+    // ✅ Eliminar emprendedor
     const handleEliminar = async (id: number) => {
         if (!confirm('¿Estás seguro de eliminar este emprendedor permanentemente?')) return;
         try {
-            const response = await fetch(`${API_URL_ADMIN}/${id}`, {
+            const response = await fetch(`http://localhost:8080/api/admin/emprendedores/${id}`, {
                 method: 'DELETE',
                 headers: getAuthHeaders()
             });
@@ -140,12 +140,12 @@ export const UsuariosView: React.FC = () => {
         }
     };
 
-    // ✅ FIX 2: Suspender/Activar ahora SÍ persiste en la base de datos
+    // ✅ Suspender/Activar
     const handleToggleSuspender = async (usuario: Usuario) => {
         const nuevoEstado = usuario.estado === 'SUSPENDIDO' ? 'ACTIVO' : 'SUSPENDIDO';
         try {
             const response = await fetch(
-                `${API_URL_ADMIN}/${usuario.id}/estado?nuevoEstado=${nuevoEstado}`,
+                `http://localhost:8080/api/admin/emprendedores/${usuario.id}/estado?nuevoEstado=${nuevoEstado}`,
                 {
                     method: 'PUT',
                     headers: getAuthHeaders()
@@ -173,13 +173,13 @@ export const UsuariosView: React.FC = () => {
         setUsuarioAEditar({ ...usuario });
     };
 
-    // ✅ FIX 3: Editar ahora hace una llamada real al backend
+    // ✅ Editar emprendedor
     const handleGuardarEdicion = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!usuarioAEditar) return;
         setGuardandoEdicion(true);
         try {
-            const response = await fetch(`${API_URL_ADMIN}/${usuarioAEditar.id}`, {
+            const response = await fetch(`http://localhost:8080/api/admin/emprendedores/${usuarioAEditar.id}`, {
                 method: 'PUT',
                 headers: getAuthHeaders(),
                 body: JSON.stringify({
