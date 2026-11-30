@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Loader2, Send, CheckCircle2, AlertTriangle, XCircle, Camera, AtSign, Share2, Globe } from 'lucide-react';
 
 export interface EmprendedorPerfil {
@@ -15,24 +15,23 @@ export interface EmprendedorPerfil {
 }
 
 export const MiPerfil: React.FC = () => {
-    // Estado inicial del perfil (Simulando datos actuales del emprendedor)
     const [formData, setFormData] = useState<EmprendedorPerfil>({
-        id: 1,
+        id: 0,
         fotoperfil: null,
-        nombreCompleto: "María González",
-        descripcion: "Elaboración artesanal de budines, tortas y panificados regionales sin TАС.",
-        nombreEmprendimiento: "Delicias del Valle",
-        email: "deliciasdelvalle@correo.com",
-        telefono: "3541123456",
-        instagram: "@deliciasdelvalle",
-        facebook: "facebook.com/deliciasdelvalle",
-        web: "https://deliciasdelvalle.com"
+        nombreCompleto: '',
+        descripcion: '',
+        nombreEmprendimiento: '',
+        email: '',
+        telefono: '',
+        instagram: '',
+        facebook: '',
+        web: ''
     });
 
     const [previewImagen, setPreviewImagen] = useState<string | null>(null);
     const [cargando, setCargando] = useState<boolean>(false);
+    const [cargandoDatos, setCargandoDatos] = useState<boolean>(true);
 
-    // Estado para el sistema de Toasts multiestado
     const [toastInfo, setToastInfo] = useState<{
         visible: boolean;
         mensaje: string;
@@ -50,6 +49,40 @@ export const MiPerfil: React.FC = () => {
         }, 4000);
     };
 
+    // ✅ Cargar datos reales al montar
+    useEffect(() => {
+        const cargarPerfil = async () => {
+            try {
+                const response = await fetch('http://localhost:8080/api/emprendedor/perfil', {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    setFormData(prev => ({
+                        ...prev,
+                        id: data.id,
+                        nombreCompleto: data.nombreCompleto || '',
+                        descripcion: data.descripcion || '',
+                        nombreEmprendimiento: data.nombreEmprendimiento || '',
+                        email: data.email || '',
+                        telefono: data.telefono || ''
+                    }));
+                } else {
+                    mostrarToast('No se pudieron cargar los datos del perfil', 'danger');
+                }
+            } catch (error) {
+                console.error('Error al cargar perfil:', error);
+                mostrarToast('Error de conexión al cargar el perfil', 'danger');
+            } finally {
+                setCargandoDatos(false);
+            }
+        };
+
+        cargarPerfil();
+    }, []);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
@@ -63,11 +96,10 @@ export const MiPerfil: React.FC = () => {
         }
     };
 
-    // Validaciones y Envío para Moderación
+    // ✅ Envío real al backend
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // Validaciones básicas
         if (!formData.nombreEmprendimiento.trim() || !formData.nombreCompleto.trim()) {
             mostrarToast("Los campos de nombres son obligatorios.", "warning");
             return;
@@ -81,14 +113,29 @@ export const MiPerfil: React.FC = () => {
         setCargando(true);
 
         try {
-            await new Promise((resolve) => setTimeout(resolve, 800)); // Simula delay de red
+            const response = await fetch('http://localhost:8080/api/emprendedor/perfil', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                },
+                body: JSON.stringify({
+                    nombreCompleto: formData.nombreCompleto,
+                    nombreEmprendimiento: formData.nombreEmprendimiento,
+                    descripcion: formData.descripcion,
+                    telefono: formData.telefono
+                })
+            });
 
-            // Toast verde de éxito indicando que pasó a moderación
-            mostrarToast("¡Cambios y redes enviados! Quedaron pendientes de aprobación por el municipio.", "success");
-
+            if (response.ok) {
+                mostrarToast("¡Perfil actualizado correctamente!", "success");
+            } else {
+                const errorData = await response.json().catch(() => null);
+                mostrarToast(errorData?.error || "No se pudo actualizar el perfil", "danger");
+            }
         } catch (err: any) {
             console.error("Error al actualizar perfil:", err);
-            mostrarToast(err.message || "No se pudo conectar con el servidor para actualizar el perfil.", "danger");
+            mostrarToast("Error de conexión al actualizar el perfil", "danger");
         } finally {
             setCargando(false);
         }
@@ -112,9 +159,18 @@ export const MiPerfil: React.FC = () => {
         }
     };
 
+    if (cargandoDatos) {
+        return (
+            <div className="container py-4 text-center">
+                <Loader2 size={32} className="spinner-border text-primary" />
+                <p className="mt-3 text-muted">Cargando perfil...</p>
+            </div>
+        );
+    }
+
     return (
         <div className="container py-4 position-relative">
-            {/* ✅ TOAST EMERGENTE FLOTANTE */}
+            {/* TOAST */}
             <div className="position-fixed bottom-0 end-0 p-3" style={{ zIndex: 1080 }}>
                 <div 
                     className={`toast align-items-center border-0 shadow-lg rounded-3 ${obtenerClaseToastBg(toastInfo.tipo)} ${toastInfo.visible ? 'show' : 'hide'}`} 
@@ -139,12 +195,12 @@ export const MiPerfil: React.FC = () => {
 
             <h2 className="fw-bold mb-1 text-dark">Mi Perfil Público</h2>
             <p className="text-muted small mb-4">
-                Modificá la información de tu emprendimiento y redes sociales. Tené en cuenta que cualquier cambio pasará por una breve revisión de moderación antes de actualizarse en la feria.
+                Modificá la información de tu emprendimiento. Los cambios se guardan inmediatamente.
             </p>
 
             <div className="card border-0 shadow-sm p-4 rounded-4">
                 <form onSubmit={handleSubmit}>
-                    {/* Foto de Perfil / Logo */}
+                    {/* Foto de Perfil */}
                     <div className="mb-4 text-center text-md-start d-flex flex-column flex-md-row align-items-center gap-4">
                         <div className="position-relative">
                             <div 
@@ -251,11 +307,11 @@ export const MiPerfil: React.FC = () => {
                         ></textarea>
                     </div>
 
-                    {/* SECCIÓN DE REDES SOCIALES (Limitada a 3 enlaces) */}
+                    {/* Redes Sociales (no se persisten por ahora) */}
                     <hr className="my-4" />
                     <h5 className="fw-bold text-dark mb-3 text-start fs-6">Redes Sociales y Enlaces Oficiales</h5>
                     <p className="text-muted small mb-3 text-start">
-                        Estos enlaces se mostrarán en tu perfil público una vez que sean aprobados por la administración.
+                        Estos campos están disponibles pero aún no se guardan en la base de datos.
                     </p>
 
                     <div className="row g-3 mb-4">
@@ -311,11 +367,11 @@ export const MiPerfil: React.FC = () => {
                             {cargando ? (
                                 <>
                                     <Loader2 size={16} className="spinner-border spinner-border-sm" />
-                                    Enviando a moderación...
+                                    Guardando...
                                 </>
                             ) : (
                                 <>
-                                    <Send size={16} /> Guardar y Enviar a Revisión
+                                    <Send size={16} /> Guardar Cambios
                                 </>
                             )}
                         </button>

@@ -87,4 +87,31 @@ public class EmprendedorDashboardController {
         productoService.eliminarProducto(id);
         return ResponseEntity.noContent().build();
     }
+
+    // 6. Obtener mi perfil (para cargar los datos en el formulario)
+    @GetMapping("/perfil")
+    public ResponseEntity<Map<String, Object>> getMiPerfil(@AuthenticationPrincipal Emprendedor emprendedor) {
+        Map<String, Object> perfil = Map.of(
+            "id", emprendedor.getId(),
+            "nombreCompleto", emprendedor.getNombreCompleto() != null ? emprendedor.getNombreCompleto() : "",
+            "nombreEmprendimiento", emprendedor.getNombreEmprendimiento() != null ? emprendedor.getNombreEmprendimiento() : "",
+            "descripcion", emprendedor.getDescripcion() != null ? emprendedor.getDescripcion() : "",
+            "email", emprendedor.getEmail(),
+            "telefono", emprendedor.getTelefono() != null ? emprendedor.getTelefono() : ""
+        );
+        return ResponseEntity.ok(perfil);
+    }
+
+    // 7. Actualizar mi perfil
+    @PutMapping("/perfil")
+    public ResponseEntity<?> actualizarPerfil(
+            @AuthenticationPrincipal Emprendedor emprendedor,
+            @RequestBody Map<String, String> datos) {
+        try {
+            emprendedorService.actualizarPerfil(emprendedor.getId(), datos);
+            return ResponseEntity.ok(Map.of("message", "Perfil actualizado correctamente"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
 }

@@ -168,4 +168,24 @@ public class EmprendedorService implements IEmprendedorService {
     public long contarAdministradores() {
         return emprendedorRepository.countByRol(Rol.ROLE_ADMIN);
     }
+    @Override
+    @Transactional
+    public void actualizarPerfil(Long id, Map<String, String> datos) {
+    Emprendedor emp = buscarPorId(id);
+    
+    if (datos.get("nombreCompleto") != null && !datos.get("nombreCompleto").isBlank()) {
+        emp.setNombreCompleto(datos.get("nombreCompleto").trim());
+    }
+    if (datos.get("nombreEmprendimiento") != null && !datos.get("nombreEmprendimiento").isBlank()) {
+        emp.setNombreEmprendimiento(datos.get("nombreEmprendimiento").trim());
+    }
+    if (datos.get("descripcion") != null) {
+        emp.setDescripcion(datos.get("descripcion").trim());
+    }
+    if (datos.get("telefono") != null && !datos.get("telefono").isBlank()) {
+        emp.setTelefono(datos.get("telefono").trim());
+    }
+    
+    emprendedorRepository.save(emp);
+    }
 }

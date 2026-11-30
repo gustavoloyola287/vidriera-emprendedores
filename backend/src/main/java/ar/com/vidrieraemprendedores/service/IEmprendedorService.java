@@ -23,4 +23,6 @@ public interface IEmprendedorService {
     long contarAdministradores();
     List<Emprendedor> listarAdministradores();
     Emprendedor crearAdministrador(String nombre, String email, String passwordPlano);
+
+    void actualizarPerfil(Long id, Map<String, String> datos);
 }
