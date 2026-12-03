@@ -249,50 +249,51 @@ export const CategoriasView: React.FC = () => {
 
             <h4 className="fw-bold mb-4" style={{ color: '#002040' }}>Gestión de Categorías</h4>
 
-            {/* FORMULARIO SUPERIOR HORIZONTAL */}
-            <div className="bg-white rounded-3 shadow-sm p-4 mb-4">
-                <h6 className="fw-bold mb-3" style={{ color: '#002040' }}>
-                    {editandoId !== null ? 'Modificar Categoría' : 'Nueva Categoría'}
-                </h6>
-                <form onSubmit={handleGuardar}>
-                    <div className="row g-3 align-items-end">
-                        <div className="col-12 col-md-4">
-                            <label className="form-label small fw-semibold">Nombre</label>
-                            <input
-                                type="text"
-                                className="form-control"
-                                value={formData.nombre}
-                                onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                                placeholder="Ej. Gastronomía, Indumentaria..."
-                                required
-                            />
-                        </div>
+        <div className="row g-3">
+    {/* Columna de Nombre: más compacta en md+ */}
+    <div className="col-12 col-md-4">
+        <label className="form-label small fw-semibold mb-1">Nombre</label>
+        <input
+            type="text"
+            className="form-control w-100"
+            value={formData.nombre}
+            onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+            placeholder="Ej. Gastronomía, Indumentaria..."
+            required
+        />
+    </div>
 
-                        <div className="col-12 col-md-5">
-                            <label className="form-label small fw-semibold">Descripción</label>
-                            <input
-                                type="text"
-                                className="form-control"
-                                value={formData.descripcion}
-                                onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
-                                placeholder="Breve descripción opcional..."
-                            />
-                        </div>
+    {/* Columna de Descripción: más ancha y con textarea para textos largos */}
+    <div className="col-12 col-md-8">
+        <label className="form-label small fw-semibold mb-1">Descripción</label>
+        <textarea
+            rows={2}
+            className="form-control w-100"
+            value={formData.descripcion}
+            onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
+            placeholder="Breve descripción opcional..."
+        />
+    </div>
 
-                        <div className="col-12 col-md-3 d-flex gap-2">
-                            <button type="submit" className="btn btn-primary btn-sm px-3 flex-fill d-flex align-items-center justify-content-center gap-1 py-2">
-                                {editandoId !== null ? <Check size={16} /> : <Plus size={16} />}
-                                {editandoId !== null ? 'Guardar' : 'Agregar'}
-                            </button>
-                            {editandoId !== null && (
-                                <button type="button" className="btn btn-outline-secondary btn-sm px-3 flex-fill d-flex align-items-center justify-content-center gap-1 py-2" onClick={handleCancelar}>
-                                    <X size={16} /> Cancelar
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                </form>
-            </div>
+    <div className="col-12 d-flex flex-row justify-content-end gap-2 pt-2">
+        <button
+            type="submit"
+            className="btn btn-primary btn-sm px-4 d-inline-flex align-items-center gap-1 py-2 text-nowrap"
+        >
+            {editandoId !== null ? <Check size={16} /> : <Plus size={16} />}
+            {editandoId !== null ? 'Guardar' : 'Agregar'}
+        </button>
+        {editandoId !== null && (
+            <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm px-4 d-inline-flex align-items-center gap-1 py-2 text-nowrap"
+                onClick={handleCancelar}
+            >
+                <X size={16} /> Cancelar
+            </button>
+        )}
+    </div>
+</div>
 
             {/* TABLA INFERIOR DE CATEGORÍAS EXISTENTES */}
             <div className="bg-white rounded-3 shadow-sm p-4">
