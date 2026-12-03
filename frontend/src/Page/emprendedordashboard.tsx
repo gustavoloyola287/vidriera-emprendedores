@@ -15,7 +15,7 @@ export const EmprendedorDashboard: React.FC = () => {
 
     const [activeTab, setActiveTab] = useState<'inicio' | 'productos' | 'perfil' | 'mensajes' | 'opinionesycalificaciones'>('inicio');
     const [mostrarNotificaciones, setMostrarNotificaciones] = useState<boolean>(false);
-    const [menuAbierto, setMenuAbierto] = useState<boolean>(false); // ✅ hamburguesa
+    const [menuAbierto, setMenuAbierto] = useState<boolean>(false);
 
     const [notificaciones, setNotificaciones] = useState<{ id: number; texto: string; leida: boolean; tipo: string }[]>([]);
 
@@ -49,10 +49,9 @@ export const EmprendedorDashboard: React.FC = () => {
         navigate('/login');
     };
 
-    // ✅ Al elegir una pestaña, cerrar el menú en móvil
     const seleccionarTab = (tab: typeof activeTab) => {
         setActiveTab(tab);
-        setMenuAbierto(false);
+        setMenuAbierto(false); // Cierra el menú al elegir una opción (móvil)
     };
 
     const marcarComoLeidas = () => {
@@ -61,7 +60,6 @@ export const EmprendedorDashboard: React.FC = () => {
 
     const notificacionesNoLeidas = notificaciones.filter(n => !n.leida).length;
 
-    // Botón de navegación (helper para no repetir el JSX)
     const NavBtn = ({ tab, icon: Icon, label }: { tab: typeof activeTab; icon: any; label: string }) => (
         <button
             type="button"
@@ -79,7 +77,7 @@ export const EmprendedorDashboard: React.FC = () => {
     return (
         <div className="dashboard-app d-flex min-vh-100 bg-light position-relative">
 
-            {/* Backdrop oscuro en móvil cuando el menú está abierto */}
+            {/* Backdrop oscuro SOLO en móvil cuando el menú está abierto */}
             {menuAbierto && (
                 <div
                     className="d-md-none position-fixed top-0 start-0 w-100 h-100"
@@ -88,19 +86,9 @@ export const EmprendedorDashboard: React.FC = () => {
                 />
             )}
 
-            {/* SIDEBAR: estática en desktop, overlay deslizante en móvil */}
+            {/* SIDEBAR: estática en desktop (siempre visible), overlay en móvil */}
             <aside
-                className="bg-white border-end d-flex flex-column justify-content-between p-3 shadow-sm"
-                style={{
-                    width: '250px',
-                    minHeight: '100vh',
-                    position: 'fixed',
-                    top: 0,
-                    left: 0,
-                    zIndex: 1040,
-                    transform: menuAbierto ? 'translateX(0)' : 'translateX(-100%)',
-                    transition: 'transform 0.25s ease',
-                }}
+                className={`sidebar-dashboard bg-white border-end d-flex flex-column justify-content-between p-3 shadow-sm ${menuAbierto ? 'open' : ''}`}
             >
                 <div className="d-flex flex-column gap-2">
                     <div className="px-3 py-2 mb-2 d-flex justify-content-between align-items-center">
@@ -136,11 +124,11 @@ export const EmprendedorDashboard: React.FC = () => {
                 </div>
             </aside>
 
-            {/* CONTENEDOR PRINCAL: en móvil ocupa todo el ancho (la sidebar es overlay) */}
-            <div className="flex-grow-1 d-flex flex-column" style={{ width: '100%' }}>
+            {/* CONTENEDOR PRINCIPAL */}
+            <div className="flex-grow-1 d-flex flex-column">
                 <header className="bg-white border-bottom px-2 px-md-4 py-3 shadow-sm d-flex justify-content-between align-items-center">
                     <div className="d-flex align-items-center gap-2">
-                        {/* ✅ Botón hamburguesa solo en móvil */}
+                        {/* Botón hamburguesa SOLO en móvil */}
                         <button
                             type="button"
                             className="btn btn-light d-md-none"

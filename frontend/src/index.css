@@ -583,3 +583,31 @@ form p:first-of-type {
         width: 100%;
     }
 }
+
+/* =========================
+   SIDEBAR DEL DASHBOARD
+   Overlay en móvil, estática en desktop
+========================= */
+
+.sidebar-dashboard {
+    width: 250px;
+    min-height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1040;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+}
+
+.sidebar-dashboard.open {
+    transform: translateX(0);
+}
+
+@media (min-width: 768px) {
+    .sidebar-dashboard {
+        position: static;   /* Vuelve al flujo normal en desktop */
+        transform: none;    /* Siempre visible */
+        z-index: auto;
+    }
+}
