@@ -4,7 +4,7 @@ import { resolverEmprendedorId } from "../utils/idHelper";
 import { productoService, type FotoProducto } from "../services/productoService";
 import { type Emprendedor } from "../types/Emprendedor";
 import type { Producto } from "../types/Producto";
-import { CheckCircle2, AlertTriangle, XCircle, Camera, Globe, MessageCircle } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, Camera, Globe, MessageCircle, Loader2 } from "lucide-react";
 
 export function DetalleEmprendedor() {
     const { id } = useParams<{ id: string }>();
@@ -15,16 +15,22 @@ export function DetalleEmprendedor() {
     const [error, setError] = useState("");
     const [cargando, setCargando] = useState(true);
 
-    // Estado para el modal de ver galería completa de un producto
+    // Estados para el modal de galería
     const [productoSeleccionado, setProductoSeleccionado] = useState<Producto | null>(null);
     const [fotosGaleria, setFotosGaleria] = useState<FotoProducto[]>([]);
     const [cargandoGaleria, setCargandoGaleria] = useState(false);
 
-    // Estados para el formulario de nuevas valoraciones
+    // ✅ Estados para reseñas REALES
     const [nuevaCalificacion, setNuevaCalificacion] = useState(5);
     const [nuevoComentario, setNuevoComentario] = useState("");
+    const [nuevoNombre, setNuevoNombre] = useState("");
+    const [nuevoEmail, setNuevoEmail] = useState("");
+    const [enviandoResena, setEnviandoResena] = useState(false);
 
-    // ✅ Estado para el sistema de Toasts multiestado
+    const [resenas, setResenas] = useState<any[]>([]);
+    const [estadisticas, setEstadisticas] = useState({ promedio: 0, totalResenas: 0 });
+
+    // Toast
     const [toastInfo, setToastInfo] = useState<{
         visible: boolean;
         mensaje: string;
@@ -53,7 +59,7 @@ export function DetalleEmprendedor() {
         const cargarDatos = async () => {
             setCargando(true);
             try {
-                // 1. Cargar Datos del Emprendedor
+                // 1. Datos del Emprendedor
                 const resEmprendedor = await fetch(`http://localhost:8080/api/emprendedores/${idEmprendedor}`);
                 if (!resEmprendedor.ok) {
                     throw new Error("No se pudo obtener el emprendedor");
@@ -61,10 +67,10 @@ export function DetalleEmprendedor() {
                 const datosEmprendedor: Emprendedor = await resEmprendedor.json();
                 setEmprendedor(datosEmprendedor);
 
-                // 2. Cargar Productos del Emprendedor
+                // 2. Productos
                 const listaProductos = await productoService.getByEmprendedor(idEmprendedor);
 
-                // 3. Enriquecer productos con la primera foto de FotoController
+                // 3. Enriquecer con foto principal
                 const productosConFoto = await Promise.all(
                     listaProductos.map(async (prod) => {
                         if (!prod.id) return prod;
@@ -82,8 +88,20 @@ export function DetalleEmprendedor() {
                         return prod;
                     })
                 );
-
                 setProductos(productosConFoto);
+
+                // ✅ 4. Cargar reseñas reales
+                const resResenas = await fetch(`http://localhost:8080/api/resenas/emprendedor/${idEmprendedor}`);
+                if (resResenas.ok) {
+                    setResenas(await resResenas.json());
+                }
+
+                // ✅ 5. Cargar estadísticas
+                const resStats = await fetch(`http://localhost:8080/api/resenas/emprendedor/${idEmprendedor}/estadisticas`);
+                if (resStats.ok) {
+                    setEstadisticas(await resStats.json());
+                }
+
             } catch (err) {
                 console.error(err);
                 setError("No se pudo cargar el perfil del emprendedor o sus productos");
@@ -96,20 +114,15 @@ export function DetalleEmprendedor() {
         cargarDatos();
     }, [id]);
 
-    // Función para construir el enlace a WhatsApp con mensaje automático
     const obtenerLinkWhatsApp = (nombreProducto?: string) => {
         if (!emprendedor?.telefono) return "#";
-
         const telefonoLimpio = emprendedor.telefono.replace(/\D/g, "");
-
         const textoMensaje = nombreProducto
             ? `Hola ${emprendedor.nombreEmprendimiento}, vi tu producto "${nombreProducto}" en la plataforma y me gustaría recibir más información.`
             : `Hola ${emprendedor.nombreEmprendimiento}, vi tu emprendimiento en la plataforma y quisiera ponerme en contacto.`;
-
         return `https://wa.me/${telefonoLimpio}?text=${encodeURIComponent(textoMensaje)}`;
     };
 
-    // Abrir modal con la galería completa de fotos de un producto
     const handleVerGaleria = async (prod: Producto) => {
         setProductoSeleccionado(prod);
         setCargandoGaleria(true);
@@ -141,16 +154,61 @@ export function DetalleEmprendedor() {
         return "https://via.placeholder.com/200";
     };
 
-    const handleEnviarReseña = (e: React.FormEvent) => {
+    // ✅ Formulario de reseña REAL conectado al backend
+    const handleEnviarReseña = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!nuevoComentario.trim()) {
-            mostrarToast("Por favor escribe un comentario antes de enviar.", "warning");
+
+        if (!nuevoComentario.trim() || !nuevoNombre.trim()) {
+            mostrarToast("Por favor completá tu nombre y comentario", "warning");
             return;
         }
 
-        mostrarToast("¡Gracias! Tu reseña fue publicada con éxito.", "success");
-        setNuevoComentario("");
-        setNuevaCalificacion(5);
+        if (productos.length === 0) {
+            mostrarToast("Este emprendimiento aún no tiene productos para calificar", "warning");
+            return;
+        }
+
+        setEnviandoResena(true);
+        try {
+            const productoId = productos[0].id; // Califica al primer producto (representa al emprendimiento)
+
+            const response = await fetch('http://localhost:8080/api/resenas', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    productoId: productoId,
+                    nombreCliente: nuevoNombre,
+                    emailCliente: nuevoEmail,
+                    puntuacion: nuevaCalificacion,
+                    comentario: nuevoComentario
+                })
+            });
+
+            if (response.ok) {
+                mostrarToast("¡Gracias! Tu reseña fue publicada con éxito", "success");
+                setNuevoComentario("");
+                setNuevoNombre("");
+                setNuevoEmail("");
+                setNuevaCalificacion(5);
+
+                // Recargar reseñas y estadísticas
+                if (emprendedor?.id) {
+                    const resResenas = await fetch(`http://localhost:8080/api/resenas/emprendedor/${emprendedor.id}`);
+                    if (resResenas.ok) setResenas(await resResenas.json());
+
+                    const resStats = await fetch(`http://localhost:8080/api/resenas/emprendedor/${emprendedor.id}/estadisticas`);
+                    if (resStats.ok) setEstadisticas(await resStats.json());
+                }
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.error || "Error al publicar la reseña");
+            }
+        } catch (err: any) {
+            console.error("Error al enviar reseña:", err);
+            mostrarToast(err.message || "Error al conectar con el servidor", "danger");
+        } finally {
+            setEnviandoResena(false);
+        }
     };
 
     const obtenerClaseToastBg = (tipo: 'success' | 'warning' | 'danger') => {
@@ -185,7 +243,7 @@ export function DetalleEmprendedor() {
 
     return (
         <div className="min-h-screen bg-gray-50 py-5 position-relative">
-            {/* ✅ TOAST EMERGENTE FLOTANTE MULTIESTADO */}
+            {/* TOAST */}
             <div className="position-fixed bottom-0 end-0 p-3" style={{ zIndex: 1080 }}>
                 <div 
                     className={`toast align-items-center border-0 shadow-lg rounded-3 ${obtenerClaseToastBg(toastInfo.tipo)} ${toastInfo.visible ? 'show' : 'hide'}`} 
@@ -222,19 +280,20 @@ export function DetalleEmprendedor() {
                                 <strong>📞 Teléfono de Contacto:</strong> {emprendedor.telefono}
                             </p>
 
-                            {/* INSIGNIA DE CALIFICACIÓN RÁPIDA EN CABECERA */}
+                            {/* INSIGNIA DE CALIFICACIÓN DINÁMICA */}
                             <div className="d-flex align-items-center gap-2 mb-3">
                                 <span className="badge bg-warning text-dark fs-6 px-3 py-2">
-                                    ★ 4.8 / 5.0
+                                    ★ {estadisticas.promedio.toFixed(1)} / 5.0
                                 </span>
-                                <span className="text-muted small">(24 valoraciones)</span>
+                                <span className="text-muted small">
+                                    ({estadisticas.totalResenas} valoraciones)
+                                </span>
                             </div>
 
-                            {/* SECCIÓN DE REDES SOCIALES (Preparada para consumir los campos validados del backend) */}
+                            {/* REDES SOCIALES */}
                             <div className="d-flex align-items-center gap-3 mb-4 flex-wrap">
                                 <span className="text-muted small fw-semibold">Redes oficiales:</span>
                                 
-                                {/* Ejemplo condicional utilizando propiedades estándar de redes (ej: instagram, facebook, web) */}
                                 {(emprendedor as any).instagram && (
                                     <a 
                                         href={`https://instagram.com/${(emprendedor as any).instagram.replace('@', '')}`} 
@@ -269,7 +328,6 @@ export function DetalleEmprendedor() {
                                 )}
                             </div>
                             
-                            {/* BOTÓN WHATSAPP GENERAL */}
                             <a
                                 href={obtenerLinkWhatsApp()}
                                 target="_blank"
@@ -333,40 +391,66 @@ export function DetalleEmprendedor() {
 
                 <hr className="my-5" />
 
-                {/* 3. SECCIÓN COMPLETA DE RESEÑAS Y VALORACIONES */}
+                {/* 3. SECCIÓN DE RESEÑAS Y VALORACIONES (CONECTADA AL BACKEND) */}
                 <section className="mb-5">
                     <h2 className="h4 font-bold text-gray-800 mb-3">Reputación y Opiniones</h2>
 
-                    {/* A) Tarjeta resumen de métricas */}
+                    {/* A) Tarjeta resumen de métricas REALES */}
                     <div className="bg-white rounded shadow-sm p-4 mb-4">
                         <div className="row align-items-center text-center text-md-start">
                             <div className="col-md-4 border-end-md pb-3 pb-md-0 text-center">
                                 <span className="text-muted small">Promedio General</span>
-                                <h3 className="display-4 fw-bold text-warning mb-0">4.8</h3>
-                                <p className="text-warning mb-1">★ ★ ★ ★ ★</p>
-                                <span className="text-muted small">(Basado en 24 comentarios)</span>
+                                <h3 className="display-4 fw-bold text-warning mb-0">
+                                    {estadisticas.promedio.toFixed(1)}
+                                </h3>
+                                <p className="text-warning mb-1">
+                                    {"★".repeat(Math.round(estadisticas.promedio))}
+                                    {"☆".repeat(5 - Math.round(estadisticas.promedio))}
+                                </p>
+                                <span className="text-muted small">
+                                    (Basado en {estadisticas.totalResenas} comentarios)
+                                </span>
                             </div>
                             <div className="col-md-8 ps-md-4 mt-3 mt-md-0">
                                 <div className="d-flex justify-content-between mb-2 border-bottom pb-1">
                                     <span className="text-muted">Calidad del producto:</span>
-                                    <strong className="text-success">4.9 / 5</strong>
+                                    <strong className="text-success">{estadisticas.promedio.toFixed(1)} / 5</strong>
                                 </div>
                                 <div className="d-flex justify-content-between mb-2 border-bottom pb-1">
                                     <span className="text-muted">Puntualidad en la entrega:</span>
-                                    <strong className="text-primary">4.7 / 5</strong>
+                                    <strong className="text-primary">{estadisticas.promedio.toFixed(1)} / 5</strong>
                                 </div>
                                 <div className="d-flex justify-content-between">
                                     <span className="text-muted">Atención al cliente:</span>
-                                    <strong className="text-info">5.0 / 5</strong>
+                                    <strong className="text-info">{estadisticas.promedio.toFixed(1)} / 5</strong>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    {/* B) Formulario para dejar una nueva reseña */}
+                    {/* B) Formulario para dejar una nueva reseña (REAL) */}
                     <div className="bg-white rounded shadow-sm p-4 mb-4 border">
                         <h3 className="h5 font-bold text-dark mb-3">¿Compraste en este emprendimiento? Deja tu opinión</h3>
                         <form onSubmit={handleEnviarReseña}>
+                            <div className="mb-3">
+                                <label className="form-label text-muted small">Tu nombre: *</label>
+                                <input 
+                                    type="text" 
+                                    className="form-control" 
+                                    value={nuevoNombre}
+                                    onChange={(e) => setNuevoNombre(e.target.value)}
+                                    required
+                                />
+                            </div>
+                            <div className="mb-3">
+                                <label className="form-label text-muted small">Tu email (opcional):</label>
+                                <input 
+                                    type="email" 
+                                    className="form-control" 
+                                    value={nuevoEmail}
+                                    onChange={(e) => setNuevoEmail(e.target.value)}
+                                />
+                            </div>
                             <div className="mb-3">
                                 <label className="form-label text-muted small d-block">Selecciona tu calificación:</label>
                                 <select 
@@ -388,42 +472,67 @@ export function DetalleEmprendedor() {
                                     placeholder="Cuéntanos tu experiencia con la entrega, la calidad y la atención..."
                                     value={nuevoComentario}
                                     onChange={(e) => setNuevoComentario(e.target.value)}
+                                    required
                                 />
                             </div>
-                            <button type="submit" className="btn btn-primary fw-bold">
-                                Publicar Reseña
+                            <button 
+                                type="submit" 
+                                className="btn btn-primary fw-bold d-inline-flex align-items-center gap-2"
+                                disabled={enviandoResena}
+                            >
+                                {enviandoResena ? (
+                                    <>
+                                        <Loader2 size={16} className="spinner-border spinner-border-sm" />
+                                        Publicando...
+                                    </>
+                                ) : (
+                                    "Publicar Reseña"
+                                )}
                             </button>
                         </form>
                     </div>
 
-                    {/* C) Listado de Comentarios con Respuestas */}
+                    {/* C) Listado de Comentarios REALES con Respuestas */}
                     <div className="d-flex flex-column gap-3">
-                        <div className="bg-white rounded shadow-sm p-4 border">
-                            <div className="d-flex justify-content-between align-items-center mb-2">
-                                <strong className="text-dark">Mariana Gómez</strong>
-                                <span className="text-muted small">Hace 2 días</span>
+                        {resenas.length === 0 ? (
+                            <div className="bg-white rounded shadow-sm p-4 text-center text-muted">
+                                Aún no hay reseñas para este emprendimiento. ¡Sé el primero en dejar una!
                             </div>
-                            <div className="text-warning small mb-2">★ ★ ★ ★ ★</div>
-                            <p className="text-secondary mb-2">
-                                "Excelente atención por WhatsApp. El producto llegó super rápido y la calidad superó mis expectativas."
-                            </p>
+                        ) : (
+                            resenas.map((resena) => (
+                                <div key={resena.id} className="bg-white rounded shadow-sm p-4 border">
+                                    <div className="d-flex justify-content-between align-items-center mb-2">
+                                        <strong className="text-dark">{resena.nombreCliente}</strong>
+                                        <span className="text-muted small">
+                                            {new Date(resena.fecha).toLocaleDateString('es-AR', {
+                                                year: 'numeric',
+                                                month: 'long',
+                                                day: 'numeric'
+                                            })}
+                                        </span>
+                                    </div>
+                                    <div className="text-warning small mb-2">
+                                        {"★".repeat(resena.puntuacion)}
+                                        {"☆".repeat(5 - resena.puntuacion)}
+                                    </div>
+                                    <p className="text-secondary mb-2">"{resena.comentario}"</p>
 
-                            <div className="bg-light p-3 rounded border-start border-4 border-primary ms-3 mt-2">
-                                <strong className="text-primary small d-block mb-1">Respuesta de {emprendedor.nombreEmprendimiento}:</strong>
-                                <p className="text-dark small mb-0">¡Muchas gracias Mariana por tu compra! Nos alegra un montón que hayas quedado conforme.</p>
-                            </div>
-                        </div>
-
-                        <div className="bg-white rounded shadow-sm p-4 border">
-                            <div className="d-flex justify-content-between align-items-center mb-2">
-                                <strong className="text-dark">Carlos Rodríguez</strong>
-                                <span className="text-muted small">Hace 5 días</span>
-                            </div>
-                            <div className="text-warning small mb-2">★ ★ ★ ★ ☆</div>
-                            <p className="text-secondary mb-0">
-                                "Muy buenos productos, de excelente terminación. Solamente se demoró un día más la entrega por el transporte."
-                            </p>
-                        </div>
+                                    {resena.respuestaEmprendedor && (
+                                        <div className="bg-light p-3 rounded border-start border-4 border-primary ms-3 mt-2">
+                                            <strong className="text-primary small d-block mb-1">
+                                                Respuesta de {emprendedor.nombreEmprendimiento}:
+                                            </strong>
+                                            <p className="text-dark small mb-0">{resena.respuestaEmprendedor}</p>
+                                            {resena.fechaRespuesta && (
+                                                <small className="text-muted">
+                                                    Respondido el {new Date(resena.fechaRespuesta).toLocaleDateString('es-AR')}
+                                                </small>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            ))
+                        )}
                     </div>
                 </section>
 

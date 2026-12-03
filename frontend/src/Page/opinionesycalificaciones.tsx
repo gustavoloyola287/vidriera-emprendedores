@@ -3,11 +3,12 @@ import { Star, Loader2, MessageSquare, AlertCircle, Send, CheckCircle2, AlertTri
 
 interface Calificacion {
     id: number;
-    clienteNombre: string;
-    estrellas: number;
+    nombreCliente: string;
+    puntuacion: number;
     comentario: string;
     fecha: string;
-    respuesta?: string;
+    respuestaEmprendedor?: string;
+    producto: { nombre: string };
 }
 
 export default function OpinionesYCalificaciones() {
@@ -21,7 +22,6 @@ export default function OpinionesYCalificaciones() {
     const [textoRespuesta, setTextoRespuesta] = useState<string>('');
     const [enviandoRespuesta, setEnviandoRespuesta] = useState<boolean>(false);
 
-    // ✅ Toast Dinámico (Soporta tipo: éxito, advertencia y error)
     const [toastInfo, setToastInfo] = useState<{
         visible: boolean;
         mensaje: string;
@@ -32,39 +32,45 @@ export default function OpinionesYCalificaciones() {
         tipo: 'success'
     });
 
+    const mostrarToast = (mensaje: string, tipo: 'success' | 'warning' | 'danger' = 'success') => {
+        setToastInfo({ visible: true, mensaje, tipo });
+        setTimeout(() => {
+            setToastInfo(prev => ({ ...prev, visible: false }));
+        }, 4000);
+    };
+
+    const getAuthHeaders = () => ({
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+    });
+
     useEffect(() => {
         const fetchCalificaciones = async () => {
             try {
-                // Simulación de carga (Mock)
-                setTimeout(() => {
-                    const dataMock = {
-                        promedio: 4.8,
-                        totalReseñas: 12,
-                        opiniones: [
-                            { 
-                                id: 1, 
-                                clienteNombre: "Lucía Gómez", 
-                                estrellas: 5, 
-                                comentario: "¡Excelente atención y los productos son de primera calidad! Súper recomendable.", 
-                                fecha: "10/10/2026",
-                                respuesta: "¡Muchas gracias Lucía! Te esperamos nuevamente en el stand." 
-                            },
-                            { 
-                                id: 2, 
-                                clienteNombre: "Carlos Pérez", 
-                                estrellas: 4, 
-                                comentario: "Muy buen producto, tardó un poquito en el stand pero valió la pena.", 
-                                fecha: "08/10/2026",
-                                respuesta: undefined 
-                            },
-                        ]
-                    };
-                    setPromedio(dataMock.promedio);
-                    setTotalReseñas(dataMock.totalReseñas);
-                    setCalificaciones(dataMock.opiniones);
-                    setCargando(false);
-                }, 800);
+                // ✅ Cargar reseñas reales del backend
+                const response = await fetch('http://localhost:8080/api/emprendedor/mis-resenas', {
+                    headers: getAuthHeaders()
+                });
+                
+                if (!response.ok) {
+                    throw new Error('No se pudieron cargar las reseñas');
+                }
 
+                const data = await response.json();
+                setCalificaciones(data);
+
+                // ✅ Cargar estadísticas
+                const emprendedorId = localStorage.getItem('emprendedorId');
+                if (emprendedorId) {
+                    const resStats = await fetch(`http://localhost:8080/api/resenas/emprendedor/${emprendedorId}/estadisticas`);
+                    if (resStats.ok) {
+                        const stats = await resStats.json();
+                        setPromedio(stats.promedio);
+                        setTotalReseñas(stats.totalResenas);
+                    }
+                }
+
+                setCargando(false);
             } catch (err: any) {
                 console.error("Error al obtener calificaciones:", err);
                 setError(err.message || "No se pudo conectar con el servidor.");
@@ -75,14 +81,6 @@ export default function OpinionesYCalificaciones() {
         fetchCalificaciones();
     }, []);
 
-    // ✅ Función para disparar el Toast con color personalizado
-    const mostrarToast = (mensaje: string, tipo: 'success' | 'warning' | 'danger' = 'success') => {
-        setToastInfo({ visible: true, mensaje, tipo });
-        setTimeout(() => {
-            setToastInfo(prev => ({ ...prev, visible: false }));
-        }, 4000);
-    };
-
     const handleEnviarRespuesta = async (idOpinion: number) => {
         if (!textoRespuesta.trim()) {
             mostrarToast("La respuesta no puede estar vacía.", "warning");
@@ -91,30 +89,27 @@ export default function OpinionesYCalificaciones() {
 
         setEnviandoRespuesta(true);
         try {
-            await new Promise((resolve) => setTimeout(resolve, 600)); // Simula delay
+            const response = await fetch(`http://localhost:8080/api/resenas/${idOpinion}/respuesta`, {
+                method: 'PUT',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ respuesta: textoRespuesta })
+            });
 
-            // Ejemplo de simulación de error aleatorio o validación de negocio
-            // if (textoRespuesta.length < 5) {
-            //     throw new Error("La respuesta es demasiado corta.");
-            // }
-
-            setCalificaciones(prev => prev.map(item => {
-                if (item.id === idOpinion) {
-                    return { ...item, respuesta: textoRespuesta };
-                }
-                return item;
-            }));
-
-            setIdRespondiendo(null);
-            setTextoRespuesta('');
-                        
-            // ✅ Toast Verde de Éxito
-                Refactor:  mostrarToast("¡Respuesta enviada y publicada con éxito!", "success");
-
+            if (response.ok) {
+                const resenaActualizada = await response.json();
+                setCalificaciones(prev => prev.map(item => 
+                    item.id === idOpinion ? resenaActualizada : item
+                ));
+                setIdRespondiendo(null);
+                setTextoRespuesta('');
+                mostrarToast("¡Respuesta enviada y publicada con éxito!", "success");
+            } else {
+                const errorData = await response.json();
+                throw new Error(errorData.error || "Error al responder");
+            }
         } catch (err: any) {
             console.error("Error al responder opinión:", err);
-            // ✅ Toast Rojo de Error Fallido
-            mostrarToast(err.message || "Error al procesar la respuesta con el servidor.", "danger");
+            mostrarToast(err.message || "Error al procesar la respuesta", "danger");
         } finally {
             setEnviandoRespuesta(false);
         }
@@ -130,12 +125,11 @@ export default function OpinionesYCalificaciones() {
         ));
     };
 
-    // Selección de clases de Bootstrap según el tipo de Toast
     const obtenerClaseToastBg = (tipo: 'success' | 'warning' | 'danger') => {
         switch (tipo) {
             case 'success': return 'bg-success text-white';
-            case 'warning': return 'bg-warning text-dark'; // Amarillo
-            case 'danger': return 'bg-danger text-white';   // Rojo
+            case 'warning': return 'bg-warning text-dark';
+            case 'danger': return 'bg-danger text-white';
             default: return 'bg-success text-white';
         }
     };
@@ -159,7 +153,6 @@ export default function OpinionesYCalificaciones() {
 
     return (
         <div className="container py-4 position-relative">
-            {/* ✅ TOAST EMERGENTE FLOTANTE MULTIESTADO (Esquina inferior derecha) */}
             <div className="position-fixed bottom-0 end-0 p-3" style={{ zIndex: 1080 }}>
                 <div 
                     className={`toast align-items-center border-0 shadow-lg rounded-3 ${obtenerClaseToastBg(toastInfo.tipo)} ${toastInfo.visible ? 'show' : 'hide'}`} 
@@ -194,7 +187,6 @@ export default function OpinionesYCalificaciones() {
                 </div>
             )}
 
-            {/* Tarjeta de Resumen / Promedio General */}
             <div className="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-light">
                 <div className="row align-items-center text-center text-md-start">
                     <div className="col-md-4 border-end-md mb-3 mb-md-0">
@@ -223,7 +215,6 @@ export default function OpinionesYCalificaciones() {
                 </div>
             </div>
 
-            {/* Listado de Reseñas */}
             <h5 className="fw-bold text-secondary mb-3">Reseñas de los Compradores</h5>
             {calificaciones.length === 0 ? (
                 <div className="card border-0 shadow-sm p-4 text-center text-muted rounded-3">
@@ -236,23 +227,30 @@ export default function OpinionesYCalificaciones() {
                             <div className="card border-0 shadow-sm p-3 rounded-3">
                                 <div className="d-flex justify-content-between align-items-start mb-2">
                                     <div>
-                                        <h6 className="fw-bold mb-0 text-dark">{item.clienteNombre}</h6>
-                                        <span className="text-muted style-micro">{item.fecha}</span>
+                                        <h6 className="fw-bold mb-0 text-dark">{item.nombreCliente}</h6>
+                                        <span className="text-muted style-micro">
+                                            {new Date(item.fecha).toLocaleDateString('es-AR')}
+                                        </span>
+                                        {item.producto && (
+                                            <div className="text-muted small">
+                                                Producto: {item.producto.nombre}
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="d-flex">
-                                        {renderEstrellas(item.estrellas)}
+                                        {renderEstrellas(item.puntuacion)}
                                     </div>
                                 </div>
                                 <p className="text-secondary small mb-2">
                                     "{item.comentario}"
                                 </p>
 
-                                {item.respuesta ? (
+                                {item.respuestaEmprendedor ? (
                                     <div className="bg-light p-2 rounded-2 border-start border-primary border-3 mt-2 ms-3">
                                         <span className="fw-semibold text-primary style-micro d-block mb-1">
                                             Tu respuesta:
                                         </span>
-                                        <p className="text-muted small mb-0">{item.respuesta}</p>
+                                        <p className="text-muted small mb-0">{item.respuestaEmprendedor}</p>
                                     </div>
                                 ) : (
                                     <div className="mt-2 text-end">
