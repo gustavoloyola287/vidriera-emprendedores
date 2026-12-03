@@ -1,16 +1,19 @@
 package ar.com.vidrieraemprendedores.service;
 
 import ar.com.vidrieraemprendedores.models.Emprendedor;
+import ar.com.vidrieraemprendedores.models.FotoPerfil;
 import ar.com.vidrieraemprendedores.models.Producto;
 import ar.com.vidrieraemprendedores.models.Rol;
 import ar.com.vidrieraemprendedores.repository.EmprendedorRepository;
+import ar.com.vidrieraemprendedores.repository.FotoPerfilRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Base64;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -18,9 +21,8 @@ public class EmprendedorService implements IEmprendedorService {
 
     private final EmprendedorRepository emprendedorRepository;
     private final PasswordEncoder passwordEncoder;
-    
-    // ✅ Inyectamos el servicio de productos para manejar el borrado en cascada
     private final IProductoService productoService;
+    private final FotoPerfilRepository fotoPerfilRepository;
 
     // ✅ 1. PARA LA VISTA PÚBLICA: Solo emprendedores ACTIVOS
     @Override
@@ -30,7 +32,7 @@ public class EmprendedorService implements IEmprendedorService {
                 .toList();
     }
 
-    // ✅ 2. PARA EL PANEL DE ADMIN: Todos los emprendedores (para poder reactivarlos)
+    // ✅ 2. PARA EL PANEL DE ADMIN: Todos los emprendedores
     @Override
     public List<Emprendedor> listarTodosLosEmprendedores() {
         return emprendedorRepository.findAll().stream()
@@ -38,7 +40,7 @@ public class EmprendedorService implements IEmprendedorService {
                 .toList();
     }
 
-    // ✅ 3. SEGURIDAD EN EL PERFIL PÚBLICO: Bloquear acceso a perfiles suspendidos
+    // ✅ 3. SEGURIDAD EN EL PERFIL PÚBLICO
     @Override
     public Emprendedor obtenerPerfilPublico(Long id) {
         Emprendedor emp = emprendedorRepository.findById(id)
@@ -58,7 +60,7 @@ public class EmprendedorService implements IEmprendedorService {
 
     @Override
     public Emprendedor guardarEmprendedor(Emprendedor emprendedor) {
-         if (emprendedor.getPassword() != null && !emprendedor.getPassword().isEmpty()) {
+        if (emprendedor.getPassword() != null && !emprendedor.getPassword().isEmpty()) {
             emprendedor.setPassword(passwordEncoder.encode(emprendedor.getPassword()));
         } else {
             throw new RuntimeException("La contraseña es obligatoria");
@@ -71,14 +73,12 @@ public class EmprendedorService implements IEmprendedorService {
         return emprendedorRepository.save(emprendedor);
     }
 
-    // Guardar emprendedor sin reencriptar la contraseña (para actualizar datos)
     @Override
     @Transactional
     public Emprendedor guardarEmprendedorSinReencriptar(Emprendedor emprendedor) {
         return emprendedorRepository.save(emprendedor);
     }
 
-    // Actualiza solo el nombre y email. No pasa por guardarEmprendedor para no re-encriptar la contraseña
     @Override
     @Transactional
     public Emprendedor actualizarDatosAdministrador(Long id, String nombreCompleto, String email) {
@@ -101,7 +101,7 @@ public class EmprendedorService implements IEmprendedorService {
         return emprendedorRepository.save(admin);
     }
 
-    // ✅ CORREGIDO: Borrado en cascada para evitar productos huérfanos
+    // ✅ CORREGIDO: Borrado en cascada
     @Override
     @Transactional
     public void eliminarEmprendedor(Long id) {
@@ -112,24 +112,19 @@ public class EmprendedorService implements IEmprendedorService {
             throw new RuntimeException("No se puede eliminar al Super Administrador");
         }
 
-        // ✅ 1. PRIMERO: Eliminar todos los productos de este emprendedor 
-        // (Esto también ejecuta la lógica que borra las fotos asociadas en MongoDB)
         List<Producto> productos = productoService.listarPorEmprendedor(id);
         for (Producto p : productos) {
             productoService.eliminarProducto(p.getId());
         }
 
-        // ✅ 2. DESPUÉS: Eliminar al emprendedor
         emprendedorRepository.deleteById(id);
     }
 
-    // ✅ CORREGIDO: Ahora cuenta SOLO los que tienen rol de emprendedor
     @Override
     public long contarEmprendedores() {
         return emprendedorRepository.countByRol(Rol.ROLE_EMPRENDEDOR);
     }
 
-    // ✅ NUEVO MÉTODO: Listar administradores
     @Override
     public List<Emprendedor> listarAdministradores() {
         return emprendedorRepository.findAll().stream()
@@ -147,7 +142,6 @@ public class EmprendedorService implements IEmprendedorService {
         emprendedorRepository.save(emprendedor);
     }
 
-    // Método para que el Super Admin cree un nuevo Admin 
     @Override
     @Transactional
     public Emprendedor crearAdministrador(String nombre, String email, String passwordPlano) {
@@ -169,27 +163,79 @@ public class EmprendedorService implements IEmprendedorService {
     public long contarAdministradores() {
         return emprendedorRepository.countByRol(Rol.ROLE_ADMIN);
     }
+
+    // ✅ NUEVO: Actualizar perfil del emprendedor logueado
     @Override
     @Transactional
-    public void actualizarPerfil(Long id, Map<String, String> datos) {
-    Emprendedor emp = buscarPorId(id);
-    
-    if (datos.get("nombreCompleto") != null && !datos.get("nombreCompleto").isBlank()) {
-        emp.setNombreCompleto(datos.get("nombreCompleto").trim());
+    public void actualizarPerfil(Long id, java.util.Map<String, String> datos) {
+        Emprendedor emp = buscarPorId(id);
+        
+        if (datos.get("nombreCompleto") != null && !datos.get("nombreCompleto").isBlank()) {
+            emp.setNombreCompleto(datos.get("nombreCompleto").trim());
+        }
+        if (datos.get("nombreEmprendimiento") != null && !datos.get("nombreEmprendimiento").isBlank()) {
+            emp.setNombreEmprendimiento(datos.get("nombreEmprendimiento").trim());
+        }
+        if (datos.get("descripcion") != null) {
+            emp.setDescripcion(datos.get("descripcion").trim());
+        }
+        if (datos.get("telefono") != null && !datos.get("telefono").isBlank()) {
+            emp.setTelefono(datos.get("telefono").trim());
+        }
+        if (datos.get("instagram") != null) {
+            emp.setInstagram(datos.get("instagram").trim());
+        }
+        
+        emprendedorRepository.save(emp);
     }
-    if (datos.get("nombreEmprendimiento") != null && !datos.get("nombreEmprendimiento").isBlank()) {
-        emp.setNombreEmprendimiento(datos.get("nombreEmprendimiento").trim());
-    }
-    if (datos.get("descripcion") != null) {
-        emp.setDescripcion(datos.get("descripcion").trim());
-    }
-    if (datos.get("telefono") != null && !datos.get("telefono").isBlank()) {
-        emp.setTelefono(datos.get("telefono").trim());
-    }
-    if (datos.get("instagram") != null) {
-        emp.setInstagram(datos.get("instagram").trim());
-    }
-    
-    emprendedorRepository.save(emp);
+
+    // ✅ NUEVO: Crear emprendedor con foto (usado por el admin)
+    @Override
+    @Transactional
+    public Emprendedor crearEmprendedorConFoto(String nombreCompleto, String nombreEmprendimiento,
+            String email, String telefono, String password, String descripcion,
+            String estado, String rol, MultipartFile foto) {
+
+        String emailNormalizado = email.trim().toLowerCase();
+        if (emprendedorRepository.findByEmail(emailNormalizado).isPresent()) {
+            throw new RuntimeException("Ya existe un usuario con el email: " + emailNormalizado);
+        }
+
+        Emprendedor emp = new Emprendedor();
+        emp.setNombreCompleto(nombreCompleto.trim());
+        emp.setNombreEmprendimiento(nombreEmprendimiento.trim());
+        emp.setEmail(emailNormalizado);
+        emp.setTelefono(telefono);
+        emp.setDescripcion(descripcion);
+        emp.setEstado(estado);
+        emp.setRol(Rol.valueOf(rol));
+        emp.setPassword(passwordEncoder.encode(password));
+
+        Emprendedor guardado = emprendedorRepository.save(emp);
+
+        // ✅ Guardar la foto en MongoDB
+        if (foto != null && !foto.isEmpty()) {
+            if (foto.getSize() > 2 * 1024 * 1024) {
+                throw new RuntimeException("La imagen no debe superar 2MB");
+            }
+            String contentType = foto.getContentType();
+            if (contentType == null || !contentType.startsWith("image/")) {
+                throw new RuntimeException("Solo se permiten imágenes (JPG, PNG o WEBP)");
+            }
+            try {
+                FotoPerfil fotoPerfil = new FotoPerfil();
+                fotoPerfil.setEmprendedorId(guardado.getId());
+                fotoPerfil.setContentType(contentType);
+                fotoPerfil.setTamaño(foto.getSize());
+                String base64 = "data:" + contentType + ";base64," +
+                        Base64.getEncoder().encodeToString(foto.getBytes());
+                fotoPerfil.setImagenBase64(base64);
+                fotoPerfilRepository.save(fotoPerfil);
+            } catch (Exception e) {
+                throw new RuntimeException("Error al procesar la imagen: " + e.getMessage());
+            }
+        }
+
+        return guardado;
     }
 }

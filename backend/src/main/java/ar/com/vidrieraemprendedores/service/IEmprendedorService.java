@@ -4,6 +4,8 @@ import ar.com.vidrieraemprendedores.models.Emprendedor;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.web.multipart.MultipartFile;
+
 public interface IEmprendedorService {
     
     // ✅ 1. Métodos nuevos para separar lógica pública y de administración
@@ -24,6 +26,10 @@ public interface IEmprendedorService {
     long contarAdministradores();
     List<Emprendedor> listarAdministradores();
     Emprendedor crearAdministrador(String nombre, String email, String passwordPlano);
+
+    Emprendedor crearEmprendedorConFoto(String nombreCompleto, String nombreEmprendimiento,
+        String email, String telefono, String password, String descripcion,
+        String estado, String rol, MultipartFile foto);
 
     void actualizarPerfil(Long id, Map<String, String> datos);
 }

@@ -30,6 +30,9 @@ export function DetalleEmprendedor() {
     const [resenas, setResenas] = useState<any[]>([]);
     const [estadisticas, setEstadisticas] = useState({ promedio: 0, totalResenas: 0 });
 
+    // ✅ NUEVO: Foto del emprendedor
+    const [fotoEmprendedor, setFotoEmprendedor] = useState<string | null>(null);
+
     // Toast
     const [toastInfo, setToastInfo] = useState<{
         visible: boolean;
@@ -67,10 +70,19 @@ export function DetalleEmprendedor() {
                 const datosEmprendedor: Emprendedor = await resEmprendedor.json();
                 setEmprendedor(datosEmprendedor);
 
-                // 2. Productos
+                // ✅ 2. Cargar la foto/logo del emprendedor
+                const resFoto = await fetch(`http://localhost:8080/api/emprendedores/${idEmprendedor}/foto`);
+                if (resFoto.ok) {
+                    const datosFoto = await resFoto.json();
+                    if (datosFoto.url) {
+                        setFotoEmprendedor(datosFoto.url);
+                    }
+                }
+
+                // 3. Productos
                 const listaProductos = await productoService.getByEmprendedor(idEmprendedor);
 
-                // 3. Enriquecer con foto principal
+                // 4. Enriquecer con foto principal
                 const productosConFoto = await Promise.all(
                     listaProductos.map(async (prod) => {
                         if (!prod.id) return prod;
@@ -90,13 +102,13 @@ export function DetalleEmprendedor() {
                 );
                 setProductos(productosConFoto);
 
-                // ✅ 4. Cargar reseñas reales
+                // 5. Cargar reseñas reales
                 const resResenas = await fetch(`http://localhost:8080/api/resenas/emprendedor/${idEmprendedor}`);
                 if (resResenas.ok) {
                     setResenas(await resResenas.json());
                 }
 
-                // ✅ 5. Cargar estadísticas
+                // 6. Cargar estadísticas
                 const resStats = await fetch(`http://localhost:8080/api/resenas/emprendedor/${idEmprendedor}/estadisticas`);
                 if (resStats.ok) {
                     setEstadisticas(await resStats.json());
@@ -154,7 +166,7 @@ export function DetalleEmprendedor() {
         return "https://via.placeholder.com/200";
     };
 
-    // ✅ Formulario de reseña REAL conectado al backend
+    // Formulario de reseña REAL
     const handleEnviarReseña = async (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -170,7 +182,7 @@ export function DetalleEmprendedor() {
 
         setEnviandoResena(true);
         try {
-            const productoId = productos[0].id; // Califica al primer producto (representa al emprendimiento)
+            const productoId = productos[0].id;
 
             const response = await fetch('http://localhost:8080/api/resenas', {
                 method: 'POST',
@@ -271,6 +283,16 @@ export function DetalleEmprendedor() {
                 <div className="bg-white rounded shadow-sm p-4 mb-4">
                     <div className="d-flex justify-content-between align-items-start">
                         <div>
+                            {/* ✅ FOTO DEL EMPRENDIMIENTO */}
+                            {fotoEmprendedor && (
+                                <img
+                                    src={fotoEmprendedor}
+                                    alt={emprendedor.nombreEmprendimiento}
+                                    className="rounded-circle mb-3 d-block"
+                                    style={{ width: '80px', height: '80px', objectFit: 'cover', border: '3px solid var(--azul-turquesa)' }}
+                                />
+                            )}
+
                             <h1 className="h2 font-bold text-gray-800 mb-1">{emprendedor.nombreEmprendimiento}</h1>
                             <p className="text-muted mb-2">
                                 <strong>Emprendedor/a:</strong> {emprendedor.nombreCompleto}
@@ -305,41 +327,28 @@ export function DetalleEmprendedor() {
                                     </a>
                                 )}
 
-    {(emprendedor as any).instagram && (
-        <a
-            href={`https://instagram.com/${(emprendedor as any).instagram.replace('@', '')}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1"
-        >
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M8 0C5.829 0 5.556.01 4.703.048 3.85.088 3.269.222 2.76.42a3.9 3.9 0 0 0-1.417.923A3.9 3.9 0 0 0 .42 2.76C.222 3.268.087 3.85.048 4.7.01 5.555 0 5.827 0 8.001c0 2.172.01 2.444.048 3.297.04.852.174 1.433.372 1.942.205.526.478.972.923 1.417.444.445.89.719 1.416.923.51.198 1.09.333 1.942.372C5.555 15.99 5.827 16 8 16s2.444-.01 3.298-.048c.851-.04 1.434-.174 1.943-.372a3.9 3.9 0 0 0 1.416-.923c.445-.445.718-.891.923-1.417.197-.509.332-1.09.372-1.942C15.99 10.445 16 10.173 16 8s-.01-2.445-.048-3.299c-.04-.851-.175-1.433-.372-1.941a3.9 3.9 0 0 0-.923-1.417A3.9 3.9 0 0 0 13.24.42c-.51-.198-1.092-.333-1.943-.372C10.443.01 10.172 0 7.998 0zm-.717 1.442h.718c2.136 0 2.389.007 3.232.046.78.035 1.204.166 1.486.275.373.145.64.319.92.599.28.28.453.546.598.92.11.281.24.705.275 1.485.039.843.047 1.096.047 3.231s-.008 2.389-.047 3.232c-.035.78-.166 1.203-.275 1.485a2.5 2.5 0 0 1-.599.919c-.28.28-.546.453-.92.598-.28.11-.704.24-1.485.276-.843.038-1.096.047-3.232.047s-2.39-.009-3.233-.047c-.78-.036-1.203-.166-1.485-.276a2.47 2.47 0 0 1-.92-.598 2.48 2.48 0 0 1-.6-.92c-.109-.281-.24-.705-.275-1.485-.038-.843-.046-1.096-.046-3.233s.008-2.388.046-3.231c.036-.78.166-1.204.276-1.486.145-.373.319-.64.599-.92.28-.28.546-.453.92-.598.282-.11.705-.24 1.485-.276.738-.034 1.024-.044 2.515-.045zm4.988 1.328a.96.96 0 1 0 0 1.92.96.96 0 0 0 0-1.92m-4.27 1.222a3.008 3.008 0 1 0 0 6.016 3.008 3.008 0 0 0 0-6.016m0 1.442a1.566 1.566 0 1 1 0 3.132 1.566 1.566 0 0 1 0-3.132" />
-            </svg> Instagram
-        </a>
-    )}
+                                {(emprendedor as any).facebook && (
+                                    <a 
+                                        href={(emprendedor as any).facebook} 
+                                        target="_blank" 
+                                        rel="noopener noreferrer" 
+                                        className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
+                                    >
+                                        <Globe size={16} /> Facebook
+                                    </a>
+                                )}
 
-    {(emprendedor as any).facebook && (
-        <a
-            href={(emprendedor as any).facebook}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
-        >
-            <Globe size={16} /> Facebook
-        </a>
-    )}
-
-    {(emprendedor as any).web && (
-        <a
-            href={(emprendedor as any).web}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
-        >
-            <Globe size={16} /> Sitio Web
-        </a>
-    )}
-</div>
+                                {(emprendedor as any).web && (
+                                    <a 
+                                        href={(emprendedor as any).web} 
+                                        target="_blank" 
+                                        rel="noopener noreferrer" 
+                                        className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
+                                    >
+                                        <Globe size={16} /> Sitio Web
+                                    </a>
+                                )}
+                            </div>
                             
                             <a
                                 href={obtenerLinkWhatsApp()}
@@ -404,7 +413,7 @@ export function DetalleEmprendedor() {
 
                 <hr className="my-5" />
 
-                {/* 3. SECCIÓN DE RESEÑAS Y VALORACIONES (CONECTADA AL BACKEND) */}
+                {/* 3. SECCIÓN DE RESEÑAS Y VALORACIONES */}
                 <section className="mb-5">
                     <h2 className="h4 font-bold text-gray-800 mb-3">Reputación y Opiniones</h2>
 
@@ -441,7 +450,7 @@ export function DetalleEmprendedor() {
                         </div>
                     </div>
 
-                    {/* B) Formulario para dejar una nueva reseña (REAL) */}
+                    {/* B) Formulario para dejar una nueva reseña */}
                     <div className="bg-white rounded shadow-sm p-4 mb-4 border">
                         <h3 className="h5 font-bold text-dark mb-3">¿Compraste en este emprendimiento? Deja tu opinión</h3>
                         <form onSubmit={handleEnviarReseña}>
@@ -505,7 +514,7 @@ export function DetalleEmprendedor() {
                         </form>
                     </div>
 
-                    {/* C) Listado de Comentarios REALES con Respuestas */}
+                    {/* C) Listado de Comentarios REALES */}
                     <div className="d-flex flex-column gap-3">
                         {resenas.length === 0 ? (
                             <div className="bg-white rounded shadow-sm p-4 text-center text-muted">

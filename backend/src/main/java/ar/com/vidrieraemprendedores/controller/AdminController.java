@@ -10,8 +10,10 @@ import ar.com.vidrieraemprendedores.service.IEmprendedorService;
 import ar.com.vidrieraemprendedores.service.IProductoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.stream.Collectors;
 import ar.com.vidrieraemprendedores.dto.AdminDTO;
 import jakarta.validation.Valid;
@@ -95,18 +97,25 @@ public class AdminController {
         return ResponseEntity.ok(Map.of("message", "Estado actualizado correctamente"));
     }
 
-    // 6. Crear emprendedor
-    @PostMapping("/emprendedores")
-    public ResponseEntity<?> crearEmprendedor(@RequestBody Emprendedor emprendedor) {
+    // 6. Crear emprendedor (multipart: datos + foto de perfil opcional)
+    @PostMapping(value = "/emprendedores", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> crearEmprendedor(
+            @RequestParam String nombreCompleto,
+            @RequestParam String nombreEmprendimiento,
+            @RequestParam String email,
+            @RequestParam(required = false) String telefono,
+            @RequestParam String password,
+            @RequestParam(required = false) String descripcion,
+            @RequestParam(defaultValue = "ACTIVO") String estado,
+            @RequestParam(defaultValue = "ROLE_EMPRENDEDOR") String rol,
+            @RequestPart(value = "foto", required = false) MultipartFile foto) {
         try {
-            emprendedor.setRol(Rol.ROLE_EMPRENDEDOR);
-            if (emprendedor.getEstado() == null || emprendedor.getEstado().isEmpty()) {
-                emprendedor.setEstado("ACTIVO");
-            }
-            Emprendedor guardado = emprendedorService.guardarEmprendedor(emprendedor);
+            Emprendedor guardado = emprendedorService.crearEmprendedorConFoto(
+                    nombreCompleto, nombreEmprendimiento, email, telefono,
+                    password, descripcion, estado, rol, foto);
             return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "message", "Emprendedor registrado exitosamente",
-                "id", guardado.getId()
+                    "message", "Emprendedor registrado exitosamente",
+                    "id", guardado.getId()
             ));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("message", "Error: " + e.getMessage()));

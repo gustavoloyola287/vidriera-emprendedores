@@ -557,4 +557,29 @@ form p:first-of-type {
         width: 100%;
     }
 }
+/* =========================
+   ANULACIÓN DE REGLAS GLOBALES EN DASHBOARDS
+   (el CSS global de main/button/nav contamina el layout del panel)
+========================= */
+.dashboard-app {
+    overflow-x: hidden; /* mata el scrollbar horizontal */
+}
 
+.dashboard-app main {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* El botón global de "width:100%" en móvil destruye el dashboard */
+@media (max-width: 480px) {
+    .dashboard-app button {
+        width: auto;
+    }
+    /* ...pero los botones de menú sí deben ocupar el ancho */
+    .dashboard-app aside button,
+    .dashboard-app .nav-link {
+        width: 100%;
+    }
+}

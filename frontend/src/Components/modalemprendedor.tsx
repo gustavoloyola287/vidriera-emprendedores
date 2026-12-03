@@ -43,25 +43,30 @@ const ModalNuevoEmprendedor: React.FC<ModalNuevoEmprendedorProps> = ({
         setLoading(true);
 
         try {
-            const datosEmprendedor = {
-                nombreCompleto: nombre,
-                nombreEmprendimiento: nombreEmprendimiento,
-                email: email,
-                telefono: telefono,
-                password: password,
-                descripcion: descripcion,
-                estado: estado,
-                rol: rol === 'EMPRENDEDOR' ? 'ROLE_EMPRENDEDOR' : 
-                    rol === 'ADMIN' ? 'ROLE_ADMIN' : 'ROLE_MODERADOR'
-            };
+            // ✅ Ahora sí enviamos la imagen como FormData (multipart)
+            const formData = new FormData();
+            formData.append('nombreCompleto', nombre);
+            formData.append('nombreEmprendimiento', nombreEmprendimiento);
+            formData.append('email', email);
+            formData.append('telefono', telefono);
+            formData.append('password', password);
+            formData.append('descripcion', descripcion);
+            formData.append('estado', estado);
+            formData.append('rol', rol === 'EMPRENDEDOR' ? 'ROLE_EMPRENDEDOR' :
+                                  rol === 'ADMIN' ? 'ROLE_ADMIN' : 'ROLE_MODERADOR');
+
+            if (imagen) {
+                formData.append('foto', imagen);   // ✅ la clave debe ser "foto"
+            }
 
             const response = await fetch('http://localhost:8080/api/admin/emprendedores', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
                     'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    // ⚠️ NO ponemos Content-Type: application/json.
+                    //    El navegador setea el boundary de multipart solo.
                 },
-                body: JSON.stringify(datosEmprendedor)
+                body: formData
             });
 
             if (!response.ok) {
@@ -75,21 +80,18 @@ const ModalNuevoEmprendedor: React.FC<ModalNuevoEmprendedorProps> = ({
                 throw new Error(mensajeError);
             }
 
-            const data = await response.json();
-            console.log('✅ Emprendedor creado exitosamente:', data);
-
             handleReset();
             onSuccess();
             onClose();
 
         } catch (err: any) {
-            console.error('❌ Error detallado al crear emprendedor (Dev Log):', err);
-            setError(err.message || 'Error de conexión con el servidor. Por favor, intenta más tarde.');
+            console.error('❌ Error al crear emprendedor:', err);
+            setError(err.message || 'Error de conexión con el servidor.');
         } finally {
             setLoading(false);
         }
     };
-
+    
     const handleReset = () => {
         setNombre('');
         setEmail('');

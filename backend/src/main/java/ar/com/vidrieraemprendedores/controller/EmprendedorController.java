@@ -1,6 +1,8 @@
 package ar.com.vidrieraemprendedores.controller;
 
 import ar.com.vidrieraemprendedores.models.Emprendedor;
+import ar.com.vidrieraemprendedores.models.FotoPerfil;
+import ar.com.vidrieraemprendedores.repository.FotoPerfilRepository;
 import ar.com.vidrieraemprendedores.service.IEmprendedorService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -8,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/emprendedores") // Ruta base para todos los endpoints de este controlador
@@ -16,6 +19,7 @@ import java.util.List;
 public class EmprendedorController {
 
     private final IEmprendedorService emprendedorService;
+    private final FotoPerfilRepository fotoPerfilRepository;
 
     // 1. OBTENER TODOS LOS EMPRENDEDORES ACTIVOS (para la vidriera pública)
     @GetMapping
@@ -42,5 +46,15 @@ public class EmprendedorController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         emprendedorService.eliminarEmprendedor(id);
         return ResponseEntity.noContent().build(); // Devuelve status 204 No Content
+    }
+
+        // 5. Foto de perfil pública (para el detalle del emprendedor)
+    @GetMapping("/{id}/foto")
+    public ResponseEntity<Map<String, String>> obtenerFotoPerfil(@PathVariable Long id) {
+        FotoPerfil foto = fotoPerfilRepository.findByEmprendedorId(id).orElse(null);
+        if (foto == null) {
+            return ResponseEntity.ok(Map.of("url", ""));
+        }
+        return ResponseEntity.ok(Map.of("url", foto.getImagenBase64()));
     }
 }

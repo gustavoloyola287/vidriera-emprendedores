@@ -34,8 +34,7 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                // ✅ 1. Endpoints públicos de autenticación (DEBE IR PRIMERO)
-                // Aceptamos tanto /auth/** como /api/auth/** por si acaso
+                // ✅ 1. Endpoints públicos de autenticación
                 .requestMatchers("/auth/**", "/api/auth/**", "/login", "/api/login").permitAll()
                 
                 // ✅ 2. Endpoints públicos de lectura (GET)
@@ -45,24 +44,28 @@ public class SecurityConfig {
                     "/api/categorias/**",
                     "/api/emprendedores/**"
                 ).permitAll()
-                
-                // ✅ 3. Endpoints públicos para estadísticas y moderación
+
+                // ✅ 3. Reseñas: lectura y creación públicas (el visitante califica sin login)
+                .requestMatchers(HttpMethod.GET, "/api/resenas/emprendedor/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/resenas").permitAll()
+
+                // ✅ 4. Endpoints públicos para estadísticas y moderación
                 .requestMatchers("/api/admin/stats").permitAll()
                 .requestMatchers("/api/admin/moderacion/**", "/api/admin/notificaciones/**").permitAll()
 
-                // ✅ 4. Endpoints exclusivos para ADMINISTRADOR (Usamos hasAnyAuthority para evitar conflictos de prefijos)
+                // ✅ 5. Endpoints exclusivos para ADMINISTRADOR
                 .requestMatchers("/api/admin/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN")
 
-                // ✅ 5. Endpoints exclusivos para EMPRENDEDOR
+                // ✅ 6. Endpoints exclusivos para EMPRENDEDOR
                 .requestMatchers("/api/emprendedor/**").hasAnyAuthority("EMPRENDEDOR", "ROLE_EMPRENDEDOR", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN")
                 
-                // ✅ 6. Gestión de productos autenticada
+                // ✅ 7. Gestión de productos autenticada
                 .requestMatchers(HttpMethod.POST, "/api/productos").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/productos/con-foto").authenticated()
                 .requestMatchers(HttpMethod.PUT, "/api/productos/**").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/api/productos/**").authenticated()
                 
-                // ✅ 7. Cualquier otra petición requiere autenticación
+                // ✅ 8. Cualquier otra petición requiere autenticación
                 .anyRequest().authenticated()
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
