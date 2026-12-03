@@ -20,6 +20,7 @@ export const EmprendedorDashboard: React.FC = () => {
 
     // ✅ Nombre real del usuario logueado (lo guarda el Login en localStorage)
     const nombreEmprendedor = localStorage.getItem('nombreEmprendedor') || 'Emprendedor';
+    const fotoPerfil = localStorage.getItem('fotoPerfil');
     const inicial = nombreEmprendedor.charAt(0).toUpperCase();
 
     // ✅ FIX: logout real + limpieza + redirección
@@ -174,16 +175,27 @@ export const EmprendedorDashboard: React.FC = () => {
                             )}
                         </div>
 
-                        {/* ✅ Perfil con nombre real */}
-                        <div className="d-flex align-items-center gap-2 border-start ps-3">
-                            <div 
-                                className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold shadow-sm"
-                                style={{ width: '36px', height: '36px', fontSize: '14px' }}
-                            >
-                                {inicial}
-                            </div>
-                            <span className="fw-semibold text-secondary small d-none d-md-inline">{nombreEmprendedor}</span>
-                        </div>
+                       {/* ✅ Perfil con nombre real y foto/logo */}
+<div className="d-flex align-items-center gap-2 border-start ps-3">
+    {fotoPerfil ? (
+        <img
+            src={fotoPerfil}
+            alt={nombreEmprendedor || "Perfil del emprendedor"}
+            className="rounded-circle object-fit-cover shadow-sm border"
+            style={{ width: '36px', height: '36px' }}
+        />
+    ) : (
+        <div
+            className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold shadow-sm"
+            style={{ width: '36px', height: '36px', fontSize: '14px' }}
+        >
+            {inicial}
+        </div>
+    )}
+    <span className="fw-semibold text-secondary small d-none d-md-inline">
+        {nombreEmprendedor}
+    </span>
+</div>
                     </div>
                 </header>
 
