@@ -37,7 +37,7 @@ public class SecurityConfig {
                 // ✅ 1. Endpoints públicos de autenticación
                 .requestMatchers("/auth/**", "/api/auth/**", "/login", "/api/login").permitAll()
                 
-                // ✅ 2. Endpoints públicos de lectura (GET)
+                // ✅ 2. Endpoints públicos de lectura (GET) - ya cubre /api/productos/emprendedor/*/aprobados
                 .requestMatchers(HttpMethod.GET, 
                     "/api/productos/**", 
                     "/api/fotos/**",
@@ -45,7 +45,7 @@ public class SecurityConfig {
                     "/api/emprendedores/**"
                 ).permitAll()
 
-                // ✅ 3. Reseñas: lectura y creación públicas (el visitante califica sin login)
+                // ✅ 3. Reseñas: lectura y creación públicas
                 .requestMatchers(HttpMethod.GET, "/api/resenas/emprendedor/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/resenas").permitAll()
 
@@ -59,7 +59,7 @@ public class SecurityConfig {
                 // ✅ 6. Endpoints exclusivos para EMPRENDEDOR
                 .requestMatchers("/api/emprendedor/**").hasAnyAuthority("EMPRENDEDOR", "ROLE_EMPRENDEDOR", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN")
                 
-                // ✅ 7. Gestión de productos autenticada
+                // ✅ 7. Gestión de productos autenticada (POST/PUT/DELETE)
                 .requestMatchers(HttpMethod.POST, "/api/productos").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/productos/con-foto").authenticated()
                 .requestMatchers(HttpMethod.PUT, "/api/productos/**").authenticated()

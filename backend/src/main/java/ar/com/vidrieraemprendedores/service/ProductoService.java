@@ -279,4 +279,12 @@ public class ProductoService implements IProductoService {
         producto.setEstado("PENDIENTE");
         return productoRepository.save(producto);
     }
+
+    @Override
+    public List<ProductoDTO> obtenerProductosAprobadosPorEmprendedor(Long emprendedorId) {
+        return productoRepository.findByEmprendedorId(emprendedorId).stream()
+                .filter(p -> "APROBADO".equalsIgnoreCase(p.getEstado()))
+                .map(this::convertirADTO)
+                .toList();
+    }
 }

@@ -5,7 +5,6 @@ import ar.com.vidrieraemprendedores.dto.CrearAdminDTO;
 import ar.com.vidrieraemprendedores.dto.EmprendedorDTO;
 import ar.com.vidrieraemprendedores.dto.ProductoDTO;
 import ar.com.vidrieraemprendedores.models.Emprendedor;
-import ar.com.vidrieraemprendedores.models.Rol;
 import ar.com.vidrieraemprendedores.service.IEmprendedorService;
 import ar.com.vidrieraemprendedores.service.IProductoService;
 import lombok.RequiredArgsConstructor;

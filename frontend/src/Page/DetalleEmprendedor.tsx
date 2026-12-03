@@ -79,12 +79,13 @@ export function DetalleEmprendedor() {
                     }
                 }
 
-                // 3. Productos
-                const listaProductos = await productoService.getByEmprendedor(idEmprendedor);
+                // ✅ Productos Ahora (solo aprobados, endpoint público)
+                const resProd = await fetch(`http://localhost:8080/api/productos/emprendedor/${idEmprendedor}/aprobados`);
+                const listaProductos = resProd.ok ? await resProd.json() : [];
 
                 // 4. Enriquecer con foto principal
                 const productosConFoto = await Promise.all(
-                    listaProductos.map(async (prod) => {
+                    listaProductos.map(async (prod: Producto) => {
                         if (!prod.id) return prod;
                         try {
                             const fotos = await productoService.getFotosByProducto(prod.id);

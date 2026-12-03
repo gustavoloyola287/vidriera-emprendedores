@@ -92,7 +92,7 @@ public class ProductoController {
         return ResponseEntity.ok(productos);
     }
 
-        @PutMapping("/{id}")
+    @PutMapping("/{id}")
     public ResponseEntity<?> actualizar(@PathVariable Long id, @RequestBody @Valid CrearProductoDTO dto) {
         try {
             Producto actualizado = productoService.actualizarProductoDesdeDTO(id, dto);
@@ -102,4 +102,10 @@ public class ProductoController {
         }
     }
 
+    // ✅ Solo productos APROBADOS (para la vidriera pública)
+    @GetMapping("/emprendedor/{emprendedorId}/aprobados")
+    public ResponseEntity<List<ProductoDTO>> listarAprobadosPorEmprendedor(@PathVariable Long emprendedorId) {
+        List<ProductoDTO> productos = productoService.obtenerProductosAprobadosPorEmprendedor(emprendedorId);
+        return ResponseEntity.ok(productos);
+    }
 }
