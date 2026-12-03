@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Eye, MessageSquare, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
+import type { Emprendedor } from '../types/Emprendedor';
 
 // ✅ Interfaz actualizada: 'categoria' puede ser un string o un objeto completo
 export interface Producto {
@@ -24,8 +25,13 @@ const obtenerNombreCategoria = (categoria: any): string => {
 
 export const InicioDash: React.FC<InicioDashProps> = ({ setActiveTab }) => {
     const [productos, setProductos] = useState<Producto[]>([]);
+    const [emprendedor, setEmprendedor] = useState<Emprendedor | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [errorApi, setErrorApi] = useState<string | null>(null);
+    const nombreVisible =
+    emprendedor?.nombreCompleto?.trim() ||
+    localStorage.getItem('nombreEmprendedor')?.trim() ||
+    'emprendedor';
 
     const [productoDetalle, setProductoDetalle] = useState<Producto | null>(null);
 
@@ -51,6 +57,15 @@ export const InicioDash: React.FC<InicioDashProps> = ({ setActiveTab }) => {
             setLoading(true);
             setErrorApi(null);
             
+            const emprendedorGuardado = localStorage.getItem('emprendedor');
+            if (emprendedorGuardado) {
+                try {
+                    setEmprendedor(JSON.parse(emprendedorGuardado) as Emprendedor);
+                } catch {
+                    setEmprendedor(null);
+                }
+            }
+
             const token = localStorage.getItem('token');
             const emprendedorId = localStorage.getItem('emprendedorId');
 
@@ -138,7 +153,7 @@ export const InicioDash: React.FC<InicioDashProps> = ({ setActiveTab }) => {
 
             {/* Banner Verde de Bienvenida */}
             <div className="alert border-0 rounded-3 p-4 mb-4" style={{ backgroundColor: '#d1e7dd', color: '#0f5132' }}>
-                <h5 className="fw-bold mb-1">¡Hola, emprendedor!</h5>
+                <h5 className="fw-bold mb-1">¡Hola, {nombreVisible}!</h5>
                 <p className="mb-0">Gestioná tus productos, mantené tu catálogo actualizado y revisá tus estadísticas.</p>
             </div>
 

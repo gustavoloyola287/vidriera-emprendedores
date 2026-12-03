@@ -51,11 +51,14 @@ public class ModeracionService {
         m.put("pendientes", 0L);
         m.put("aprobados", 0L);
         m.put("rechazados", 0L);
-        for (var c : repository.contarPorEstado()) {
-            switch (c.getEstado()) {
-                case "PENDIENTE" -> m.put("pendientes", c.getTotal());
-                case "APROBADO"  -> m.put("aprobados", c.getTotal());
-                case "RECHAZADO" -> m.put("rechazados", c.getTotal());
+
+        List<ReporteModeracion> todos = repository.findAll();
+        for (ReporteModeracion r : todos) {
+            String estado = r.getEstado() != null ? r.getEstado().toUpperCase() : "";
+            switch (estado) {
+                case "PENDIENTE" -> m.put("pendientes", m.get("pendientes") + 1);
+                case "APROBADO"  -> m.put("aprobados", m.get("aprobados") + 1);
+                case "RECHAZADO" -> m.put("rechazados", m.get("rechazados") + 1);
             }
         }
         return m;

@@ -29,6 +29,17 @@ public class ModeracionController {
     public ResponseEntity<Map<String, Long>> stats() {
         return ResponseEntity.ok(moderacionService.stats());
     }
+    @GetMapping("/reciente")
+    public ResponseEntity<List<ReporteModeracion>> reciente(
+            @RequestParam(required = false) String estado,
+            @RequestParam(required = false) String tipo,
+            @RequestParam(defaultValue = "10") int limite) {
+        List<ReporteModeracion> reportes = moderacionService.listar(estado, tipo);
+        if (limite > 0 && reportes.size() > limite) {
+            reportes = reportes.subList(0, limite);
+        }
+        return ResponseEntity.ok(reportes);
+    }
 
     @PutMapping("/{id}/aprobar")
     public ResponseEntity<ReporteModeracion> aprobar(@PathVariable String id, Authentication auth) {
