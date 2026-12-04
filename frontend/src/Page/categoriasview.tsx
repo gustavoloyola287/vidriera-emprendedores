@@ -249,54 +249,53 @@ export const CategoriasView: React.FC = () => {
 
             <h4 className="fw-bold mb-4" style={{ color: '#002040' }}>Gestión de Categorías</h4>
 
-        <div className="row g-3">
-    {/* Columna de Nombre: más compacta en md+ */}
-    <div className="col-12 col-md-4">
-        <label className="form-label small fw-semibold mb-1">Nombre</label>
-        <input
-            type="text"
-            className="form-control w-100"
-            value={formData.nombre}
-            onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-            placeholder="Ej. Gastronomía, Indumentaria..."
-            required
-        />
-    </div>
+    <form onSubmit={handleGuardar}>
+    <div className="row g-3">
+        <div className="col-12 col-md-7">
+            <label className="form-label small fw-semibold mb-1">Nombre</label>
+            <input
+                type="text"
+                className="form-control w-100"
+                value={formData.nombre}
+                onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                placeholder="Ej. Gastronomía, Indumentaria..."
+                required
+            />
+        </div>
 
-    {/* Columna de Descripción: más ancha y con textarea para textos largos */}
-    <div className="col-12 col-md-8">
-        <label className="form-label small fw-semibold mb-1">Descripción</label>
-        <textarea
-            rows={2}
-            className="form-control w-100"
-            value={formData.descripcion}
-            onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
-            placeholder="Breve descripción opcional..."
-        />
-    </div>
+        <div className="col-12 col-md-8">
+            <label className="form-label small fw-semibold mb-1">Descripción</label>
+            <textarea
+                rows={2}
+                className="form-control w-100"
+                value={formData.descripcion}
+                onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
+                placeholder="Breve descripción opcional..."
+            />
+        </div>
 
-    <div className="col-12 d-flex flex-row justify-content-end gap-2 pt-2">
-        <button
-            type="submit"
-            className="btn btn-primary btn-sm px-4 d-inline-flex align-items-center gap-1 py-2 text-nowrap"
-        >
-            {editandoId !== null ? <Check size={16} /> : <Plus size={16} />}
-            {editandoId !== null ? 'Guardar' : 'Agregar'}
-        </button>
-        {editandoId !== null && (
+        <div className="col-12 d-flex flex-row justify-content-end gap-2 mb-3">
             <button
-                type="button"
-                className="btn btn-outline-secondary btn-sm px-4 d-inline-flex align-items-center gap-1 py-2 text-nowrap"
-                onClick={handleCancelar}
+                type="submit"
+                className="btn btn-primary btn-sm px-4 d-inline-flex align-items-center gap-1 py-2 text-nowrap"
             >
-                <X size={16} /> Cancelar
+                {editandoId !== null ? <Check size={16} /> : <Plus size={16} />}
+                {editandoId !== null ? 'Guardar' : 'Agregar'}
             </button>
-        )}
+            {editandoId !== null && (
+                <button
+                    type="button"
+                    className="btn btn-outline-secondary btn-sm px-4 d-inline-flex align-items-center gap-1 py-2 text-nowrap"
+                    onClick={handleCancelar}
+                >
+                    <X size={16} /> Cancelar
+                </button>
+            )}
+        </div>
     </div>
-</div>
-
+</form>
             {/* TABLA INFERIOR DE CATEGORÍAS EXISTENTES */}
-            <div className="bg-white rounded-3 shadow-sm p-4">
+            <div className="bg-white rounded-3 shadow-sm p-3 mt-4">
                 <h6 className="fw-bold mb-3" style={{ color: '#002040' }}>Categorías Existentes</h6>
                 <div className="table-responsive">
                     <table className="table align-middle mb-0">
