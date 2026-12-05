@@ -287,4 +287,12 @@ public class ProductoService implements IProductoService {
                 .map(this::convertirADTO)
                 .toList();
     }
+
+    @Override
+    public List<ProductoDTO> listarPorCategoria(Long categoriaId) {
+        return productoRepository.findByCategoriaId(categoriaId).stream()
+                .map(this::convertirADTO)
+                .toList();
+    }
+
 }

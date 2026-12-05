@@ -35,7 +35,7 @@ export const CategoriasPage = () => {
             })
             .finally(() => setLoading(false));
     }, []);
-
+    // revisar y corrgir para que devuelva los productos de la categoria seleccionada, si ya se tiene el objeto categoria
     const toggleCategoria = async (cat: Categoria | any, catId: number | string) => {
         if (categoriaAbierta === catId) {
             setCategoriaAbierta(null);
@@ -96,7 +96,7 @@ export const CategoriasPage = () => {
                     <div className="flex flex-col items-center gap-8">
                         
                         {/* Grilla Centrada y Equilibrada de Tarjetas */}
-                       <div className="flex items-center justify-end gap-2 mb-6 w-full">
+                        <div className="flex items-center justify-end gap-2 mb-6 w-full">
     <button
         type="button"
         onClick={() => setVista('mosaico')}

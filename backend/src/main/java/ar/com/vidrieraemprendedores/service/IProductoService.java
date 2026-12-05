@@ -34,5 +34,6 @@ public interface IProductoService {
     List<ProductoDTO> obtenerProductosAprobadosPorEmprendedor(Long emprendedorId);
 
     Producto actualizarProductoDesdeDTO(Long id, CrearProductoDTO dto);
+    List<ProductoDTO> listarPorCategoria(Long categoriaId);
 
 }

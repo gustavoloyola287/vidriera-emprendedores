@@ -13,4 +13,6 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
     // Método para contar la cantidad de productos por estado
     Long countByEstado(String estado);
+
+List<Producto> findByCategoriaId(Long categoriaId);
 }

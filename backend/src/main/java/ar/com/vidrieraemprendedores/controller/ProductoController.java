@@ -22,6 +22,7 @@ import java.util.List;
 public class ProductoController {
 
     private final IProductoService productoService;
+    
 
     @GetMapping("/destacados")
     public ResponseEntity<List<ProductoDTO>> listarDestacados() {
@@ -84,8 +85,13 @@ public class ProductoController {
     public ResponseEntity<List<Categoria>> listarCategorias() {
         List<Categoria> categorias = productoService.listarCategorias();
         return ResponseEntity.ok(categorias);
+        
     }
-
+    @GetMapping("/categoria/{categoriaId}")
+public ResponseEntity<List<ProductoDTO>> listarPorCategoria(@PathVariable Long categoriaId) {
+    List<ProductoDTO> lista = productoService.listarPorCategoria(categoriaId);
+    return ResponseEntity.ok(lista);
+}
     @GetMapping("/emprendedor/{emprendedorId}")
     public ResponseEntity<List<ProductoDTO>> listarPorEmprendedor(@PathVariable Long emprendedorId) {
         List<ProductoDTO> productos = productoService.obtenerPorEmprendedor(emprendedorId);
