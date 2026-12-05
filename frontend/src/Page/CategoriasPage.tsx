@@ -20,6 +20,7 @@ export const CategoriasPage = () => {
     const [productosCategoria, setProductosCategoria] = useState<Producto[]>([]);
     const [loadingProductos, setLoadingProductos] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [vista, setVista] = useState<'mosaico' | 'lista'>('mosaico');
 
     useEffect(() => {
         productoService.getCategorias()
@@ -95,44 +96,162 @@ export const CategoriasPage = () => {
                     <div className="flex flex-col items-center gap-8">
                         
                         {/* Grilla Centrada y Equilibrada de Tarjetas */}
-                        <div className="flex flex-wrap justify-center items-stretch gap-6 w-full">
-                            {categorias.map((cat, idx) => {
-                                const catId = typeof cat === 'object' && cat?.id ? cat.id : idx;
-                                const catNombre = typeof cat === 'object' ? cat.nombre : String(cat);
-                                const catDesc = typeof cat === 'object' ? cat.descripcion : '';
-                                const estaAbierto = categoriaAbierta === catId;
+                       <div className="flex items-center justify-end gap-2 mb-6 w-full">
+    <button
+        type="button"
+        onClick={() => setVista('mosaico')}
+        style={{
+            padding: '5px 12px',
+            fontSize: '0.8rem',
+            fontWeight: 600,
+            borderRadius: '6px',
+            border: '1px solid #0f294a',
+            backgroundColor: vista === 'mosaico' ? '#0f294a' : '#ffffff',
+            color: vista === 'mosaico' ? '#ffffff' : '#0f294a',
+            cursor: 'pointer',
+        }}
+    >
+        Mosaico
+    </button>
 
-                                return (
-                                    <button
-                                        key={catId}
-                                        onClick={() => toggleCategoria(cat, catId)}
-                                        className={`flex flex-col items-center justify-between p-6 rounded-2xl bg-white border transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer ${
-                                            estaAbierto 
-                                                ? 'border-teal-500 ring-2 ring-teal-500/20 scale-105' 
-                                                : 'border-gray-200 hover:-translate-y-1'
-                                        }`}
-                                        style={{ width: '220px', minHeight: '180px' }}
-                                    >
-                                        <div className="p-3 rounded-full bg-teal-50 mb-3">
-                                            {obtenerIcono(catNombre)}
-                                        </div>
+    <button
+        type="button"
+        onClick={() => setVista('lista')}
+        style={{
+            padding: '5px 12px',
+            fontSize: '0.8rem',
+            fontWeight: 600,
+            borderRadius: '6px',
+            border: '1px solid #0f294a',
+            backgroundColor: vista === 'lista' ? '#0f294a' : '#ffffff',
+            color: vista === 'lista' ? '#ffffff' : '#0f294a',
+            cursor: 'pointer',
+        }}
+    >
+        Lista
+    </button>
+</div>
+{/* Grilla de categorías según la vista seleccionada */}
+{vista === 'mosaico' ? (
+    <div className="flex flex-wrap justify-center items-stretch gap-6 w-full">
+        {categorias.map((cat, idx) => {
+            const catId = typeof cat === 'object' && cat?.id ? cat.id : idx;
+            const catNombre = typeof cat === 'object' ? cat.nombre : String(cat);
+            const catDesc = typeof cat === 'object' ? cat.descripcion : '';
+            const estaAbierto = categoriaAbierta === catId;
 
-                                        <div className="text-center">
-                                            <h3 className="font-bold text-gray-800 text-lg mb-1">{catNombre}</h3>
-                                            {catDesc && (
-                                                <p className="text-xs text-gray-400 line-clamp-2">{catDesc}</p>
-                                            )}
-                                        </div>
+            return (
+                <button
+                    key={catId}
+                    type="button"
+                    onClick={() => toggleCategoria(cat, catId)}
+                    className={`flex flex-col items-center justify-between p-6 rounded-2xl bg-white border transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer ${
+                        estaAbierto
+                            ? 'border-teal-500 ring-2 ring-teal-500/20 scale-105'
+                            : 'border-gray-200 hover:-translate-y-1'
+                    }`}
+                    style={{ width: '220px', minHeight: '180px' }}
+                >
+                    <div className="p-3 rounded-full bg-teal-50 mb-3">
+                        {obtenerIcono(catNombre)}
+                    </div>
 
-                                        <div className="mt-3 text-teal-600 flex items-center gap-1 text-xs font-semibold">
-                                            <span>{estaAbierto ? 'Ocultar' : 'Ver productos'}</span>
-                                            {estaAbierto ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                                        </div>
-                                    </button>
-                                );
-                            })}
+                    <div className="text-center">
+                        <h3 className="font-bold text-gray-800 text-lg mb-1">{catNombre}</h3>
+                        {catDesc && (
+                            <p className="text-xs text-gray-400 line-clamp-2">{catDesc}</p>
+                        )}
+                    </div>
+
+                    <div className="mt-3 text-teal-600 flex items-center gap-1 text-xs font-semibold">
+                        <span>{estaAbierto ? 'Ocultar' : 'Ver productos'}</span>
+                        {estaAbierto ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </div>
+                </button>
+            );
+        })}
+    </div>
+) : (
+    <div className="flex flex-col gap-3 w-full">
+        {categorias.map((cat, idx) => {
+            const catId = typeof cat === 'object' && cat?.id ? cat.id : idx;
+            const catNombre = typeof cat === 'object' ? cat.nombre : String(cat);
+            const catDesc = typeof cat === 'object' ? cat.descripcion : '';
+            const estaAbierto = categoriaAbierta === catId;
+
+            return (
+                <button
+                    key={catId}
+                    type="button"
+                    onClick={() => toggleCategoria(cat, catId)}
+                    style={{
+                        backgroundColor: '#ffffff',
+                        border: estaAbierto ? '1px solid #0d9488' : '1px solid #e2e8f0',
+                        borderRadius: '12px',
+                        padding: '12px 18px',
+                        boxShadow: '0 2px 6px rgba(15, 41, 74, 0.05)',
+                        display: 'flex',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '16px',
+                        width: '100%',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                    }}
+                >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0, flex: 1 }}>
+                        <div className="p-2.5 rounded-full bg-teal-50 shrink-0">
+                            {obtenerIcono(catNombre)}
                         </div>
 
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                            <h3
+                                style={{
+                                    margin: 0,
+                                    fontSize: '1rem',
+                                    fontWeight: 700,
+                                    color: '#0f294a',
+                                }}
+                            >
+                                {catNombre}
+                            </h3>
+                            {catDesc && (
+                                <p
+                                    style={{
+                                        margin: '2px 0 0 0',
+                                        fontSize: '0.82rem',
+                                        color: '#64748b',
+                                        whiteSpace: 'nowrap',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                    }}
+                                >
+                                    {catDesc}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+
+                    <div
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            color: '#0d9488',
+                            fontSize: '0.82rem',
+                            fontWeight: 600,
+                            flexShrink: 0,
+                        }}
+                    >
+                        <span>{estaAbierto ? 'Ocultar' : 'Ver productos'}</span>
+                        {estaAbierto ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </div>
+                </button>
+            );
+        })}
+    </div>
+)}
                         {/* Panel Desplegable de Productos */}
                         {categoriaAbierta !== null && (
                             <div className="w-full max-w-5xl bg-white rounded-2xl shadow-lg border border-gray-100 p-6 md:p-8 animate-fadeIn mt-4">
