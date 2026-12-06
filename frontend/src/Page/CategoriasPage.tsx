@@ -287,10 +287,12 @@ export const CategoriasPage = () => {
                                                     </div>
 
                                                     {prod.precio !== undefined && (
-                                                        <p className="text-base font-extrabold text-teal-600">
-                                                            ${prod.precio}
-                                                        </p>
-                                                    )}
+    <p className="text-base font-extrabold text-teal-600">
+    {prod.precio != null && Number(prod.precio) > 0 && !Number.isNaN(Number(prod.precio))
+        ? `$${Number(prod.precio).toLocaleString('es-AR')}`
+        : 'Consultar precio'}
+    </p>
+)}
                                                 </div>
                                             </div>
                                         ))}
