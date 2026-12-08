@@ -366,81 +366,179 @@ export const MisProductos: React.FC = () => {
             </div>
 
             {/* MODAL FORMULARIO */}
-            {showModal && (
-                <div className="modal show d-block bg-dark bg-opacity-50" tabIndex={-1} style={{ overflowY: 'auto' }}>
-                    <div className="modal-dialog modal-dialog-centered modal-lg">
-                        <div className="modal-content border-0 shadow">
-                            <div className="modal-header border-0 pb-0 px-4 pt-4 position-relative">
-                                <h5 className="modal-title fw-bold text-dark fs-5 text-center w-100">{productoEditar ? 'Editar Producto' : 'Publicar Nuevo Producto'}</h5>
-                                <button type="button" className="btn-close position-absolute" style={{ right: '1.25rem', top: '1.25rem' }} onClick={() => setShowModal(false)} disabled={loading}></button>
+    {showModal && (
+    <div
+        className="modal show d-block"
+        tabIndex={-1}
+        style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            overflowY: 'auto',
+            zIndex: 1055,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.25rem',
+        }}
+    >
+        <div
+            className="modal-dialog m-0"
+            style={{
+                width: '100%',
+                maxWidth: '540px',
+                transform: 'none',
+                pointerEvents: 'auto',
+            }}
+        >
+            <div className="modal-content border-0 shadow-lg rounded-3 w-100 overflow-hidden">
+                <div className="modal-header border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+                    <h5 className="modal-title fw-bold m-0" style={{ color: '#0f294a', fontSize: '1.2rem' }}>
+                        {productoEditar ? 'Editar Producto' : 'Publicar Nuevo Producto'}
+                    </h5>
+                    <button
+                        type="button"
+                        className="btn-close"
+                        onClick={() => setShowModal(false)}
+                        disabled={loading}
+                    ></button>
+                </div>
+
+                <form onSubmit={handleGuardar}>
+                    <div className="modal-body px-4 py-3 d-flex flex-column gap-3" style={{ maxHeight: '72vh', overflowY: 'auto' }}>
+                        {productoEditar && (
+                            <div className="alert alert-warning py-2 px-3 small m-0">
+                                Al guardar, el producto volverá a estado <strong>En revisión</strong> hasta que un administrador lo apruebe.
+                            </div>
+                        )}
+
+                        <div>
+                            <label className="form-label fw-semibold mb-1">
+                                Nombre del Producto <span className="text-danger">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                className="form-control"
+                                maxLength={50}
+                                value={nombre}
+                                onChange={(e) => setNombre(e.target.value)}
+                                required
+                            />
+                        </div>
+
+                        <div className="row g-2 m-0">
+                            <div className="col-12 col-sm-7 p-0 pe-sm-2">
+                                <label className="form-label fw-semibold mb-1">
+                                    Categoría <span className="text-danger">*</span>
+                                </label>
+                                <select
+                                    className="form-select w-100"
+                                    value={categoriaId}
+                                    onChange={(e) => setCategoriaId(e.target.value ? Number(e.target.value) : '')}
+                                    required
+                                >
+                                    <option value="">Selecciona una categoría</option>
+                                    {categorias.map((cat: any) => (
+                                        <option key={cat.id} value={cat.id} title={cat.nombre}>
+                                            {cat.nombre}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
 
-                            <form onSubmit={handleGuardar}>
-                                <div className="modal-body p-4">
-                                    {productoEditar && (
-                                        <div className="alert alert-warning py-2 small mb-3">
-                                            Al guardar, el producto volverá a estado <strong>En revisión</strong> hasta que un administrador lo apruebe.
-                                        </div>
-                                    )}
-                                    <div className="row g-3">
-                                        <div className="col-12 col-md-6">
-                                            <label className="form-label fw-semibold">Nombre del Producto *</label>
-                                            <input type="text" className="form-control" maxLength={50} value={nombre} onChange={(e) => setNombre(e.target.value)} required />
-                                        </div>
+                            <div className="col-12 col-sm-5 p-0 ps-sm-2 mt-2 mt-sm-0">
+                                <label className="form-label fw-semibold mb-1">
+                                    Precio ($) <span className="text-danger">*</span>
+                                </label>
+                                <input
+                                    type="number"
+                                    className="form-control"
+                                    min={0}
+                                    step="0.01"
+                                    value={precio}
+                                    onChange={(e) => setPrecio(e.target.value)}
+                                    placeholder="0.00"
+                                    required
+                                />
+                            </div>
+                        </div>
 
-                                        <div className="col-12 col-md-6">
-                                            <label className="form-label fw-semibold">Categoría *</label>
-                                            <select className="form-select" value={categoriaId} onChange={(e) => setCategoriaId(e.target.value ? Number(e.target.value) : '')} required>
-                                                <option value="">Selecciona una categoría</option>
-                                                {categorias.map((cat: any) => (
-                                                    <option key={cat.id} value={cat.id}>{cat.nombre}</option>
-                                                ))}
-                                            </select>
-                                        </div>
+                        <div>
+                            <div className="d-flex justify-content-between align-items-baseline mb-1">
+                                <label className="form-label fw-semibold m-0">
+                                    Descripción <span className="text-danger">*</span>
+                                </label>
+                                <small className="text-muted">{descripcion.length}/250</small>
+                            </div>
+                            <textarea
+                                className="form-control"
+                                rows={3}
+                                maxLength={250}
+                                value={descripcion}
+                                onChange={(e) => setDescripcion(e.target.value)}
+                                required
+                            ></textarea>
+                        </div>
 
-                                        <div className="col-12 col-md-6">
-                                            <label className="form-label fw-semibold">Precio ($) *</label>
-                                            <input type="number" className="form-control" min={0} step="0.01" value={precio} onChange={(e) => setPrecio(e.target.value)} placeholder="0.00" required />
-                                        </div>
+                        <div>
+                            <label className="form-label fw-semibold mb-1">
+                                Imagen del Producto {productoEditar ? '(opcional, se mantiene la actual)' : ''}
+                            </label>
+                            <input
+                                type="file"
+                                className="form-control w-100"
+                                accept="image/png, image/jpeg, image/webp"
+                                onChange={handleImagenChange}
+                            />
+                            {errorImagen && <small className="text-danger d-block mt-1">{errorImagen}</small>}
+                        </div>
 
-                                        <div className="col-12">
-                                            <label className="form-label fw-semibold">Descripción *</label>
-                                            <textarea className="form-control" rows={3} maxLength={250} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} required></textarea>
-                                            <small className="text-muted">{descripcion.length}/250 caracteres</small>
-                                        </div>
-
-                                        <div className="col-12 col-md-7">
-                                            <label className="form-label fw-semibold">Imagen del Producto {productoEditar ? '(opcional, se mantiene la actual)' : ''}</label>
-                                            <input type="file" className="form-control" accept="image/png, image/jpeg, image/webp" onChange={handleImagenChange} />
-                                            {errorImagen && <small className="text-danger d-block mt-1">{errorImagen}</small>}
-                                        </div>
-
-                                        <div className="col-12 col-md-5 d-flex flex-column align-items-center">
-                                            <label className="form-label fw-semibold mb-2">Previsualización</label>
-                                            {imagenUrl ? (
-                                                <img src={imagenUrl} alt="Vista previa" className="rounded border object-fit-cover shadow-sm" style={{ width: '100px', height: '100px' }} />
-                                            ) : productoEditar ? (
-                                                <div className="border rounded d-flex flex-column align-items-center justify-content-center text-muted" style={{ width: '100px', height: '100px', backgroundColor: '#f8f9fa' }}>
-                                                    <ImageIcon size={24} /><span style={{ fontSize: '0.7rem' }}>Sin cambio</span>
-                                                </div>
-                                            ) : (
-                                                <div className="border rounded d-flex flex-column align-items-center justify-content-center text-muted" style={{ width: '100px', height: '100px', backgroundColor: '#f8f9fa' }}>
-                                                    <ImageIcon size={24} /><span style={{ fontSize: '0.7rem' }}>Sin imagen</span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
+                        <div className="d-flex align-items-center justify-content-between p-2 rounded border bg-light">
+                            <span className="small fw-semibold text-secondary">Previsualización</span>
+                            {imagenUrl ? (
+                                <img
+                                    src={imagenUrl}
+                                    alt="Vista previa"
+                                    className="rounded border object-fit-cover"
+                                    style={{ width: '72px', height: '72px' }}
+                                />
+                            ) : (
+                                <div
+                                    className="rounded border d-flex flex-column align-items-center justify-content-center text-muted bg-white"
+                                    style={{ width: '72px', height: '72px' }}
+                                >
+                                    <ImageIcon size={20} />
+                                    <span style={{ fontSize: '0.65rem' }}>
+                                        {productoEditar ? 'Sin cambio' : 'Sin imagen'}
+                                    </span>
                                 </div>
-
-                                <div className="modal-footer border-0 px-4 pb-4 pt-2 d-flex justify-content-center gap-2">
-                                    <button type="button" className="btn btn-light px-4" onClick={() => setShowModal(false)} disabled={loading}>Cancelar</button>
-                                    <button type="submit" className="btn btn-primary px-4" disabled={loading}>{loading ? 'Guardando...' : (productoEditar ? 'Guardar Cambios' : 'Publicar Producto')}</button>
-                                </div>
-                            </form>
+                            )}
                         </div>
                     </div>
-                </div>
-            )}
+
+                    <div className="modal-footer border-top px-4 py-3 d-flex justify-content-end gap-2 bg-white">
+                        <button
+                            type="button"
+                            className="btn btn-outline-secondary px-3"
+                            onClick={() => setShowModal(false)}
+                            disabled={loading}
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="submit"
+                            className="btn btn-success px-4 fw-semibold"
+                            disabled={loading}
+                        >
+                            {loading ? 'Guardando...' : (productoEditar ? 'Guardar Cambios' : 'Publicar Producto')}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+)}
+
 
             {/* MODAL ELIMINAR */}
             {showDeleteModal && (

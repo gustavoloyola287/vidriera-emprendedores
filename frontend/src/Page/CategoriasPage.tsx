@@ -133,9 +133,18 @@ export const CategoriasPage = () => {
 </div>
 {/* Grilla de categorías según la vista seleccionada */}
 {vista === 'mosaico' ? (
-    <div className="flex flex-wrap justify-center items-stretch gap-6 w-full">
+    <div
+        style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 300px))',
+            gap: '24px',
+            alignItems: 'stretch',
+            justifyContent: 'start',
+            width: '100%',
+        }}
+    >
         {categorias.map((cat, idx) => {
-            const catId = typeof cat === 'object' && cat?.id ? cat.id : idx;
+            const catId = typeof cat === 'object' && cat?.id != null ? cat.id : idx;
             const catNombre = typeof cat === 'object' ? cat.nombre : String(cat);
             const catDesc = typeof cat === 'object' ? cat.descripcion : '';
             const estaAbierto = categoriaAbierta === catId;
@@ -145,25 +154,41 @@ export const CategoriasPage = () => {
                     key={catId}
                     type="button"
                     onClick={() => toggleCategoria(cat, catId)}
-                    className={`flex flex-col items-center justify-between p-6 rounded-2xl bg-white border transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer ${
-                        estaAbierto
-                            ? 'border-teal-500 ring-2 ring-teal-500/20 scale-105'
-                            : 'border-gray-200 hover:-translate-y-1'
-                    }`}
-                    style={{ width: '220px', minHeight: '180px' }}
+                    style={{
+                        width: '100%',
+                        maxWidth: '300px',
+                        minHeight: '195px',
+                        padding: '20px 24px',
+                        borderRadius: '16px',
+                        backgroundColor: '#ffffff',
+                        border: estaAbierto ? '1px solid #0d9488' : '1px solid #e5e7eb',
+                        boxShadow: estaAbierto
+                            ? '0 0 0 3px rgba(13, 148, 136, 0.2)'
+                            : '0 2px 6px rgba(15, 41, 74, 0.06)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        cursor: 'pointer',
+                        textAlign: 'center',
+                    }}
                 >
-                    <div className="p-3 rounded-full bg-teal-50 mb-3">
+                    <div className="p-2.5 rounded-full bg-teal-50">
                         {obtenerIcono(catNombre)}
                     </div>
 
-                    <div className="text-center">
-                        <h3 className="font-bold text-gray-800 text-lg mb-1">{catNombre}</h3>
-                        {catDesc && (
-                            <p className="text-xs text-gray-400 line-clamp-2">{catDesc}</p>
-                        )}
-                    </div>
+                    <h3 className="font-bold text-gray-800 text-lg m-0">
+                        {catNombre}
+                    </h3>
 
-                    <div className="mt-3 text-teal-600 flex items-center gap-1 text-xs font-semibold">
+                    {catDesc && (
+                        <p className="text-xs text-gray-400 line-clamp-2 m-0">
+                            {catDesc}
+                        </p>
+                    )}
+
+                    <div className="mt-1 text-teal-600 flex items-center gap-1 text-xs font-semibold">
                         <span>{estaAbierto ? 'Ocultar' : 'Ver productos'}</span>
                         {estaAbierto ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </div>
