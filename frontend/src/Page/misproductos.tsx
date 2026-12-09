@@ -368,20 +368,23 @@ export const MisProductos: React.FC = () => {
             {/* MODAL FORMULARIO */}
     {showModal && (
     <div
-        className="modal show d-block"
-        tabIndex={-1}
-        style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            overflowY: 'auto',
-            zIndex: 1055,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.25rem',
-        }}
-    >
+    className="modal show"
+    tabIndex={-1}
+    style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        overflowY: 'auto',
+        zIndex: 1055,
+        display: 'flex',
+        alignItems: 'flex-start',
+        justifyContent: 'center',
+        padding: '2.5rem 1.25rem',
+    }}
+>
         <div
             className="modal-dialog m-0"
             style={{
@@ -538,6 +541,7 @@ export const MisProductos: React.FC = () => {
         </div>
     </div>
 )}
+
 
 
             {/* MODAL ELIMINAR */}
