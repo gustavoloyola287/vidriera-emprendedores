@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Check, X, Eye, Package, CheckCircle2, AlertTriangle, XCircle, Loader2 } from 'lucide-react';
+import { Search, Check, X, Eye, Package, CheckCircle2, AlertTriangle, XCircle, Loader2, Star } from 'lucide-react';
 import api from '../services/api'; // ✅ Usamos tu instancia de axios con el token
 
 export interface ProductoItem {
+    isDestacado: any;
+    destacado: any;
     id: number;
     nombre: string;
     nombreEmprendedor: string; // Alineado con tu DTO
@@ -106,7 +108,40 @@ export const ProductosView: React.FC = () => {
 
     const obtenerClaseToastBg = (tipo: string) => tipo === 'success' ? 'bg-success text-white' : tipo === 'warning' ? 'bg-warning text-dark' : 'bg-danger text-white';
     const renderIconoToast = (tipo: string) => tipo === 'success' ? <CheckCircle2 size={18} /> : tipo === 'warning' ? <AlertTriangle size={18} /> : <XCircle size={18} />;
+    const [toastDestacar, setToastDestacar] = useState<{
+    productoId: number | string;
+    nombre: string;
+    destacar: boolean;
+} | null>(null);
 
+const abrirToastDestacar = (prod: ProductoItem) => {
+    const estaDestacado = Boolean(prod.destacado ?? prod.isDestacado);
+    setToastDestacar({
+        productoId: prod.id,
+        nombre: prod.nombre,
+        destacar: !estaDestacado,
+    });
+};
+
+const handleConfirmarDestacar = (confirmado: boolean) => {
+    if (!toastDestacar) return;
+
+    if (!confirmado) {
+        setToastDestacar(null);
+        return;
+    }
+
+    const { productoId, destacar } = toastDestacar;
+    setToastDestacar(null);
+
+    setProductos((prev) =>
+        prev.map((item) =>
+            item.id === productoId
+                ? { ...item, destacar, isDestacado: destacar }
+                : item
+        )
+    );
+};
     return (
         <div className="container-fluid p-0 position-relative">
             {/* TOAST */}
@@ -176,64 +211,96 @@ export const ProductosView: React.FC = () => {
             </div>
 
             {/* Tabla */}
-            <div className="card border-0 shadow-sm">
-                <div className="card-body p-0">
-                    <div className="table-responsive">
-                        <table className="table align-middle table-hover mb-0">
-                            <thead className="table-light">
-                                <tr>
-                                    <th className="ps-3">Producto</th>
-                                    <th>Emprendedor</th>
-                                    <th>Categoría</th>
-                                    <th>Precio</th>
-                                    <th>Estado</th>
-                                    <th className="text-end pe-3">Acciones</th>
+        <div className="card border-0 shadow-sm">
+    <div className="card-body p-0">
+        <div className="table-responsive">
+            <table className="table align-middle table-hover mb-0">
+                <thead className="table-light">
+                    <tr>
+                        <th className="ps-3">Producto</th>
+                        <th>Emprendedor</th>
+                        <th>Categoría</th>
+                        <th>Precio</th>
+                        <th>Estado</th>
+                        <th className="text-end pe-3">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {cargando ? (
+                        <tr><td colSpan={6} className="text-center py-4 text-muted">Cargando productos...</td></tr>
+                    ) : productosFiltrados.length === 0 ? (
+                        <tr><td colSpan={6} className="text-center py-4 text-muted">No se encontraron productos.</td></tr>
+                    ) : (
+                        productosFiltrados.map((prod) => {
+                            const estaDestacado = Boolean(prod.destacado ?? prod.isDestacado);
+
+                            return (
+                                <tr key={prod.id}>
+                                    <td className="ps-3">
+                                        <div className="d-flex align-items-center gap-2">
+                                            <img src={obtenerImagen(prod)} alt={prod.nombre} className="rounded object-fit-cover" style={{ width: '40px', height: '40px' }} />
+                                            <div>
+                                                <span className="fw-semibold d-block small">{prod.nombre}</span>
+                                                <span className="text-muted style-micro">{prod.fechaCreacion}</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className="small">{prod.nombreEmprendedor}</td>
+                                    <td><span className="badge bg-light text-dark border fw-normal">{prod.nombreCategoria}</span></td>
+                                    <td className="fw-bold small">${prod.precio.toLocaleString('es-AR')}</td>
+                                    <td>
+                                        <span className={`badge ${prod.estado === 'APROBADO' ? 'bg-success' : prod.estado === 'PENDIENTE' ? 'bg-warning text-dark' : 'bg-danger'}`}>
+                                            {prod.estado === 'APROBADO' ? 'Aprobado' : prod.estado === 'PENDIENTE' ? 'Pendiente' : 'Rechazado'}
+                                        </span>
+                                    </td>
+                                    <td className="text-end pe-3">
+                                        <div className="btn-group btn-group-sm" role="group">
+                                            <button
+                                                type="button"
+                                                className="btn btn-outline-secondary"
+                                                onClick={() => setProductoSeleccionado(prod)}
+                                                title="Ver Detalle"
+                                            >
+                                                <Eye size={14} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-outline-success"
+                                                onClick={() => handleCambiarEstado(prod.id, 'APROBADO')}
+                                                disabled={prod.estado === 'APROBADO' || actionId === prod.id}
+                                                title="Aprobar Producto"
+                                            >
+                                                {actionId === prod.id ? <Loader2 size={14} className="spinner-border spinner-border-sm" /> : <Check size={14} />}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-outline-danger"
+                                                onClick={() => handleCambiarEstado(prod.id, 'RECHAZADO')}
+                                                disabled={prod.estado === 'RECHAZADO' || actionId === prod.id}
+                                                title="Rechazar Producto"
+                                            >
+                                                <X size={14} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={`btn ${estaDestacado ? 'btn-warning text-dark' : 'btn-outline-warning'}`}
+                                                onClick={() => abrirToastDestacar(prod)}
+                                                disabled={actionId === prod.id}
+                                                title={estaDestacado ? 'Quitar de destacados' : 'Destacar producto'}
+                                            >
+                                                <Star size={14} fill={estaDestacado ? 'currentColor' : 'none'} />
+                                            </button>
+                                        </div>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                {cargando ? (
-                                    <tr><td colSpan={6} className="text-center py-4 text-muted">Cargando productos...</td></tr>
-                                ) : productosFiltrados.length === 0 ? (
-                                    <tr><td colSpan={6} className="text-center py-4 text-muted">No se encontraron productos.</td></tr>
-                                ) : (
-                                    productosFiltrados.map((prod) => (
-                                        <tr key={prod.id}>
-                                            <td className="ps-3">
-                                                <div className="d-flex align-items-center gap-2">
-                                                    <img src={obtenerImagen(prod)} alt={prod.nombre} className="rounded object-fit-cover" style={{ width: '40px', height: '40px' }} />
-                                                    <div>
-                                                        <span className="fw-semibold d-block small">{prod.nombre}</span>
-                                                        <span className="text-muted style-micro">{prod.fechaCreacion}</span>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="small">{prod.nombreEmprendedor}</td>
-                                            <td><span className="badge bg-light text-dark border fw-normal">{prod.nombreCategoria}</span></td>
-                                            <td className="fw-bold small">${prod.precio.toLocaleString('es-AR')}</td>
-                                            <td>
-                                                <span className={`badge ${prod.estado === 'APROBADO' ? 'bg-success' : prod.estado === 'PENDIENTE' ? 'bg-warning text-dark' : 'bg-danger'}`}>
-                                                    {prod.estado === 'APROBADO' ? 'Aprobado' : prod.estado === 'PENDIENTE' ? 'Pendiente' : 'Rechazado'}
-                                                </span>
-                                            </td>
-                                            <td className="text-end pe-3">
-                                                <div className="btn-group btn-group-sm" role="group">
-                                                    <button className="btn btn-outline-secondary" onClick={() => setProductoSeleccionado(prod)} title="Ver Detalle"><Eye size={14} /></button>
-                                                    <button className="btn btn-outline-success" onClick={() => handleCambiarEstado(prod.id, 'APROBADO')} disabled={prod.estado === 'APROBADO' || actionId === prod.id} title="Aprobar Producto">
-                                                        {actionId === prod.id ? <Loader2 size={14} className="spinner-border spinner-border-sm" /> : <Check size={14} />}
-                                                    </button>
-                                                    <button className="btn btn-outline-danger" onClick={() => handleCambiarEstado(prod.id, 'RECHAZADO')} disabled={prod.estado === 'RECHAZADO' || actionId === prod.id} title="Rechazar Producto">
-                                                        <X size={14} />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+                            );
+                        })
+                    )}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
             {/* Modal de Detalle */}
             {productoSeleccionado && (
@@ -270,8 +337,50 @@ export const ProductosView: React.FC = () => {
                     </div>
                 </div>
             )}
+            {toastDestacar && (
+        <div
+            role="alert"
+            style={{
+                position: 'fixed',
+                bottom: '1.25rem',
+                right: '1.25rem',
+                zIndex: 3000,
+                maxWidth: '360px',
+                backgroundColor: '#ffffff',
+                border: '1px solid #dee2e6',
+                borderLeft: '4px solid #ffc107',
+                borderRadius: '10px',
+                boxShadow: '0 10px 25px rgba(0, 0, 0, 0.15)',
+                padding: '0.85rem 1rem',
+            }}
+        >
+            <div className="fw-semibold small text-dark mb-1">
+                {toastDestacar.destacar
+                    ? '¿Querés destacar este producto?'
+                    : '¿Querés quitar este producto de destacados?'}
+            </div>
+            <div className="text-muted small text-truncate mb-2">{toastDestacar.nombre}</div>
+            <div className="d-flex justify-content-end gap-2">
+                <button
+                    type="button"
+                    className="btn btn-sm btn-outline-secondary px-3"
+                    onClick={() => handleConfirmarDestacar(false)}
+                >
+                    No
+                </button>
+                <button
+                    type="button"
+                    className="btn btn-sm btn-warning text-dark fw-semibold px-3"
+                    onClick={() => handleConfirmarDestacar(true)}
+                >
+                    Sí
+                </button>
+            </div>
+        </div>
+        
+    )}
         </div>
     );
-};
+}
 
 export default ProductosView;
