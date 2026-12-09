@@ -55,5 +55,16 @@ public class Producto {
     @ManyToOne
     @JoinColumn(name = "categoria_id", nullable = false)
     private Categoria categoria;
+    // Nuevo atributo para indicar si el producto es destacado
+    @Column(nullable = false)
+private boolean destacado = false;
+
+public boolean isDestacado() {
+    return destacado;
+}
+
+public void setDestacado(boolean destacado) {
+    this.destacado = destacado;
+}
     
 }  

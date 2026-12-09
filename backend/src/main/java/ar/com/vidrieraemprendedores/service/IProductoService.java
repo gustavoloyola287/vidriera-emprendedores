@@ -35,5 +35,6 @@ public interface IProductoService {
 
     Producto actualizarProductoDesdeDTO(Long id, CrearProductoDTO dto);
     List<ProductoDTO> listarPorCategoria(Long categoriaId);
+    ProductoDTO actualizarDestacado(Long id, boolean destacado);
 
 }

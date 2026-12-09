@@ -293,6 +293,16 @@ public class ProductoService implements IProductoService {
         return productoRepository.findByCategoriaId(categoriaId).stream()
                 .map(this::convertirADTO)
                 .toList();
+
     }
+    @Override
+@Transactional
+public ProductoDTO actualizarDestacado(Long id, boolean destacado) {
+    Producto producto = productoRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Producto no encontrado con id: " + id));
+    producto.setDestacado(destacado);
+    Producto guardado = productoRepository.save(producto);
+    return convertirADTO(guardado); // o el método de mapeo que uses en tu servicio
+}
 
 }

@@ -222,4 +222,12 @@ public class AdminController {
     public ResponseEntity<List<ProductoDTO>> listarProductosParaModeracion() {
         return ResponseEntity.ok(productoService.listarTodosLosProductos());
     }
+    @PatchMapping("/productos/{id}/destacar")
+public ResponseEntity<ProductoDTO> actualizarDestacado(
+        @PathVariable Long id,
+        @RequestBody Map<String, Boolean> body) {
+    boolean destacado = Boolean.TRUE.equals(body.get("destacado"));
+    ProductoDTO actualizado = productoService.actualizarDestacado(id, destacado);
+    return ResponseEntity.ok(actualizado);
+}
 }
