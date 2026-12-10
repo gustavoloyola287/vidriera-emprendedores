@@ -230,6 +230,7 @@ public class ProductoService implements IProductoService {
         dto.setDescripcion(producto.getDescripcion());
         dto.setPrecio(producto.getPrecio());
         dto.setEstado(producto.getEstado());
+        dto.setDestacado(producto.isDestacado());
 
         if (producto.getEmprendedor() != null) {
             dto.setIdEmprendedor(producto.getEmprendedor().getId());

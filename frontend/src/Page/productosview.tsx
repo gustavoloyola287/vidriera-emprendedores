@@ -110,6 +110,7 @@ export const ProductosView: React.FC = () => {
     const renderIconoToast = (tipo: string) => tipo === 'success' ? <CheckCircle2 size={18} /> : tipo === 'warning' ? <AlertTriangle size={18} /> : <XCircle size={18} />;
     const [toastDestacar, setToastDestacar] = useState<{
     productoId: number | string;
+    
     nombre: string;
     destacar: boolean;
 } | null>(null);
@@ -123,25 +124,52 @@ const abrirToastDestacar = (prod: ProductoItem) => {
     });
 };
 
-const handleConfirmarDestacar = (confirmado: boolean) => {
+const handleConfirmarDestacar = async (confirmado: boolean) => {
     if (!toastDestacar) return;
-
-    if (!confirmado) {
-        setToastDestacar(null);
-        return;
-    }
+    
+    
 
     const { productoId, destacar } = toastDestacar;
     setToastDestacar(null);
 
-    setProductos((prev) =>
-        prev.map((item) =>
-            item.id === productoId
-                ? { ...item, destacar, isDestacado: destacar }
-                : item
-        )
-    );
+    if (!confirmado) return;
+    const idNumero = Number(productoId);
+    if (Number.isNaN(idNumero)) return;
+
+    setActionId(idNumero);
+    try {
+        const token = localStorage.getItem('token'); // si usás JWT en el backend
+        const res = await fetch(`http://localhost:8080/api/productos/${idNumero}/destacado`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({ destacado: destacar }),
+        });
+
+        if (!res.ok) {
+            throw new Error(`Error al actualizar destacado (${res.status})`);
+        }
+
+        const actualizado = await res.json();
+        const valorFinal =
+            typeof actualizado?.destacado === 'boolean' ? actualizado.destacado : destacar;
+
+        setProductos((prev) =>
+            prev.map((item) =>
+                        Number(item.id) === idNumero
+                    ? { ...item, destacado: valorFinal, isDestacado: valorFinal }
+                    : item
+            )
+        );
+    } catch (error) {
+        console.error('Error al destacar producto:', error);
+    } finally {
+        setActionId(null);
+    }
 };
+
     return (
         <div className="container-fluid p-0 position-relative">
             {/* TOAST */}
@@ -381,6 +409,6 @@ const handleConfirmarDestacar = (confirmado: boolean) => {
     )}
         </div>
     );
-}
+};
 
 export default ProductosView;
