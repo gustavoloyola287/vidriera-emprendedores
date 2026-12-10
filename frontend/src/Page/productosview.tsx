@@ -38,17 +38,22 @@ export const ProductosView: React.FC = () => {
         try {
             const response = await api.get('/api/admin/productos');
             // Normalizamos los datos para que coincidan con la interfaz
-            const datosNormalizados = response.data.map((p: any) => ({
-                id: p.id,
-                nombre: p.nombre,
-                nombreEmprendedor: p.nombreEmprendedor || 'Sin emprendedor',
-                nombreCategoria: p.nombreCategoria || 'Sin categoría',
-                precio: p.precio || 0,
-                estado: (p.estado || 'PENDIENTE').toUpperCase(),
-                fechaCreacion: p.fechaCreacion ? new Date(p.fechaCreacion).toLocaleDateString('es-AR') : 'N/A',
-                descripcion: p.descripcion || 'Sin descripción',
-                fotoPrincipal: p.fotoPrincipal
-            }));
+            const datosNormalizados = response.data.map((p: any) => {
+                const esDestacado = Boolean(p.destacado ?? p.isDestacado);
+                return {
+                    id: p.id,
+                    nombre: p.nombre,
+                    nombreEmprendedor: p.nombreEmprendedor || 'Sin emprendedor',
+                    nombreCategoria: p.nombreCategoria || 'Sin categoría',
+                    precio: p.precio || 0,
+                    estado: (p.estado || 'PENDIENTE').toUpperCase(),
+                    fechaCreacion: p.fechaCreacion ? new Date(p.fechaCreacion).toLocaleDateString('es-AR') : 'N/A',
+                    descripcion: p.descripcion || 'Sin descripción',
+                    fotoPrincipal: p.fotoPrincipal,
+                    destacado: esDestacado,
+                    isDestacado: esDestacado,
+                };
+            });
             setProductos(datosNormalizados);
         } catch (error) {
             console.error(error);
