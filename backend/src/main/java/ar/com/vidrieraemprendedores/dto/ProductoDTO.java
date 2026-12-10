@@ -33,4 +33,13 @@ public class ProductoDTO {
     private FotoProducto fotoPrincipal; // La foto principal del producto
     private List<FotoProducto> fotos; // Lista de fotos del producto asociadas de MongoDB
     private String estado; // Estado del producto (DISPONIBLE, NO DISPONIBLE, PENDIENTE)    
+    private boolean destacado;
+
+public boolean isDestacado() {
+    return destacado;
+}
+
+public void setDestacado(boolean destacado) {
+    this.destacado = destacado;
+}
 }

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/productos")
@@ -25,10 +26,28 @@ public class ProductoController {
     
 
     @GetMapping("/destacados")
-    public ResponseEntity<List<ProductoDTO>> listarDestacados() {
-        List<ProductoDTO> lista = productoService.obtenerCatalogoPublico();
-        return ResponseEntity.ok(lista);
+public ResponseEntity<List<ProductoDTO>> listarDestacados() {
+    List<ProductoDTO> lista = productoService.obtenerCatalogoPublico().stream()
+            .filter(p -> Boolean.TRUE.equals(p.isDestacado()) && "APROBADO".equalsIgnoreCase(p.getEstado()))
+            .toList();
+    return ResponseEntity.ok(lista);
+}
+    @PatchMapping("/{id}/destacado")
+public ResponseEntity<?> actualizarDestacado(
+        @PathVariable Long id,
+        @RequestBody Map<String, Boolean> body) {
+    try {
+        Boolean destacado = body.get("destacado");
+        if (destacado == null) {
+            return ResponseEntity.badRequest().body("El campo 'destacado' es obligatorio.");
+        }
+        ProductoDTO actualizado = productoService.actualizarDestacado(id, destacado);
+        return ResponseEntity.ok(actualizado);
+    } catch (RuntimeException e) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Error: " + e.getMessage());
     }
+    
+}
 
     @GetMapping
     public ResponseEntity<List<ProductoDTO>> listarTodos() {
