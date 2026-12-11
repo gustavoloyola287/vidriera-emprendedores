@@ -44,4 +44,10 @@ public class CategoriaController {
         categoriaService.eliminarCategoria(id);
         return ResponseEntity.noContent().build();
     }
+    // 5. ACTUALIZAR UNA CATEGORÍA EXISTENTE
+@PutMapping("/{id}")
+public ResponseEntity<Categoria> actualizar(@PathVariable Long id, @RequestBody Categoria categoria) {
+    Categoria actualizada = categoriaService.actualizarCategoria(id, categoria);
+    return ResponseEntity.ok(actualizada);
+}
 }
