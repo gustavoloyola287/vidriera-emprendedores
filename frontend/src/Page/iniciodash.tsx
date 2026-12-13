@@ -15,11 +15,24 @@ interface InicioDashProps {
     setActiveTab?: (tab: string) => void;
 }
 
-// ✅ Función auxiliar para obtener el nombre de la categoría de forma segura
-const obtenerNombreCategoria = (categoria: any): string => {
-    if (!categoria) return 'Sin categoría';
-    if (typeof categoria === 'string') return categoria;
-    if (typeof categoria === 'object' && categoria.nombre) return categoria.nombre;
+const obtenerNombreCategoria = (prod: any): string => {
+    const raw =
+    prod?.categoria ??
+    prod?.categoriaNombre ??
+    prod?.nombreCategoria ??
+    prod?.categoria_nombre;
+
+    if (typeof raw === 'string' && raw.trim() !== '') {
+    return raw;
+    }
+
+        if (raw && typeof raw === 'object') {
+    const nombre = raw.nombre ?? raw.titulo ?? raw.name;
+    if (typeof nombre === 'string' && nombre.trim() !== '') {
+        return nombre;
+    }
+    }
+
     return 'Sin categoría';
 };
 
@@ -248,8 +261,7 @@ export const InicioDash: React.FC<InicioDashProps> = ({ setActiveTab }) => {
                                         <td className="fw-bold text-dark">{prod.nombre}</td>
                                         
                                         {/* ✅ CORREGIDO: Manejo seguro de categoría (objeto o string) */}
-                                        <td className="text-secondary">{obtenerNombreCategoria(prod.categoria)}</td>
-                                        
+<td className="text-secondary">{obtenerNombreCategoria(prod)}</td>                                        
                                         <td className="fw-bold text-dark">
                                             {prod.precio ? `$${Number(prod.precio).toLocaleString('es-AR')}` : 'Consultar'}
                                         </td>
@@ -308,7 +320,7 @@ export const InicioDash: React.FC<InicioDashProps> = ({ setActiveTab }) => {
                                     <div className="col-6">
                                         <span className="text-muted small d-block">Categoría:</span>
                                         {/* ✅ CORREGIDO: Manejo seguro de categoría en el modal */}
-                                        <span className="fw-semibold text-secondary">{obtenerNombreCategoria(productoDetalle.categoria)}</span>
+                                        <span className="fw-semibold text-secondary">{obtenerNombreCategoria(productoDetalle)}</span>
                                     </div>
                                     <div className="col-6">
                                         <span className="text-muted small d-block">Precio:</span>
