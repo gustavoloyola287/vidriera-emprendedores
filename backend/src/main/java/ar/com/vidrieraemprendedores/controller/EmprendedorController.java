@@ -29,10 +29,11 @@ public class EmprendedorController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Emprendedor> verPerfilPublico(@PathVariable Long id) {
-        // Lanza excepción si está suspendido
-        return ResponseEntity.ok(emprendedorService.obtenerPerfilPublico(id));
-    }
+public ResponseEntity<Emprendedor> verPerfilPublico(@PathVariable Long id) {
+    return emprendedorService.obtenerPerfilPublico(id)
+            .map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.<Emprendedor>notFound().build());
+}
 
     // 3. CREAR UN NUEVO EMPRENDEDOR (Alta)
     @PostMapping

@@ -11,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.Optional;
 
 import java.util.Base64;
 import java.util.List;
@@ -41,17 +42,18 @@ public class EmprendedorService implements IEmprendedorService {
     }
 
     // ✅ 3. SEGURIDAD EN EL PERFIL PÚBLICO
-    @Override
-    public Emprendedor obtenerPerfilPublico(Long id) {
-        Emprendedor emp = emprendedorRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Emprendedor no encontrado"));
-        
-        if (!"ACTIVO".equalsIgnoreCase(emp.getEstado())) {
-            throw new RuntimeException("Este emprendimiento se encuentra temporalmente suspendido o inactivo.");
-        }
-        return emp;
+@Override
+public Optional<Emprendedor> obtenerPerfilPublico(Long id) {
+    Optional<Emprendedor> perfil = emprendedorRepository.findById(id)
+            .filter(emp -> emp.getRol() == Rol.ROLE_EMPRENDEDOR)
+            .filter(emp -> "ACTIVO".equalsIgnoreCase(emp.getEstado()));
+
+    if (perfil.isEmpty()) {
+        System.out.println("Emprendedor no encontrado o no disponible públicamente para id: " + id);
     }
 
+    return perfil;
+}
     @Override
     public Emprendedor buscarPorId(Long id) {
         return emprendedorRepository.findById(id)

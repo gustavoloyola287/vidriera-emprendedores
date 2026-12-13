@@ -51,7 +51,7 @@ export function DetalleEmprendedor() {
         }, 4000);
     };
 
-    useEffect(() => {
+   useEffect(() => {
         const idEmprendedor = resolverEmprendedorId(id);
         if (!idEmprendedor) {
             setError("Identificador de emprendedor no válido");
@@ -61,10 +61,17 @@ export function DetalleEmprendedor() {
 
         const cargarDatos = async () => {
             setCargando(true);
+            setError("");
             try {
                 // 1. Datos del Emprendedor
                 const resEmprendedor = await fetch(`http://localhost:8080/api/emprendedores/${idEmprendedor}`);
                 if (!resEmprendedor.ok) {
+                    if (resEmprendedor.status === 404) {
+                        setEmprendedor(null);
+                        setError("Emprendedor no encontrado o no disponible");
+                        navigate("/emprendedores");
+                        return;
+                    }
                     throw new Error("No se pudo obtener el emprendedor");
                 }
                 const datosEmprendedor: Emprendedor = await resEmprendedor.json();
