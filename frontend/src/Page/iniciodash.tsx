@@ -268,7 +268,7 @@ export const InicioDash: React.FC<InicioDashProps> = ({ setActiveTab }) => {
                                         <td>
                                             <span 
                                                 className="badge px-2 py-1 fw-semibold" 
-                                                style={{ backgroundColor: prod.estado === 'Activo' ? '#0d9c50' : '#6c757d', borderRadius: '4px' }}
+                                                style={{ backgroundColor: prod.estado === 'Activo' ? '#0d9c50' : '#067550', borderRadius: '4px' }}
                                             >
                                                 {prod.estado}
                                             </span>
