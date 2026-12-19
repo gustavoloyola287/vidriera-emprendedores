@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Eye, MessageSquare, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import type { Emprendedor } from '../types/Emprendedor';
+import {Image as ImageIcon} from 'lucide-react';
 
 // ✅ Interfaz actualizada: 'categoria' puede ser un string o un objeto completo
 export interface Producto {
@@ -111,6 +112,23 @@ export const InicioDash: React.FC<InicioDashProps> = ({ setActiveTab }) => {
 
         fetchProductos();
     }, []);
+    const obtenerSrcImagen = (p: any): string | null => {
+    const foto = p?.fotoPrincipal;
+    if (foto) {
+        if (foto.imagenBase64 && foto.imagenBase64.trim() !== '') {
+            return foto.imagenBase64.startsWith('data:') || foto.imagenBase64.startsWith('http')
+                ? foto.imagenBase64
+                : `data:image/jpeg;base64,${foto.imagenBase64}`;
+        }
+        if (foto.rutaFoto && foto.rutaFoto.trim() !== '') {
+            return foto.rutaFoto.startsWith('http')
+                ? foto.rutaFoto
+                : `http://localhost:8080/${foto.rutaFoto}`;
+        }
+    }
+    if (p?.imagenUrl && p.imagenUrl.trim() !== '') return p.imagenUrl;
+    return null;
+};
 
     const handleVerDetalle = (id: number) => {
         const producto = productos.find((prod) => prod.id === id);
@@ -312,6 +330,27 @@ export const InicioDash: React.FC<InicioDashProps> = ({ setActiveTab }) => {
                                 ></button>
                             </div>
                             <div className="modal-body">
+                                {/* ✅ NUEVO: Imagen del producto desde fotoPrincipal (Mongo) */}
+                                {(() => {
+                                    const srcImg = obtenerSrcImagen(productoDetalle);
+                                    return srcImg ? (
+                                        <div className="mb-3 p-2 rounded border bg-light text-center">
+                                            <img
+                                                src={srcImg}
+                                                alt={productoDetalle.nombre}
+                                                className="rounded border bg-white"
+                                                style={{ width: '100%', maxHeight: '220px', objectFit: 'contain' }}
+                                            />
+                                        </div>
+                                    ) : (
+                                        <div className="mb-3 p-2 rounded border bg-light d-flex flex-column align-items-center justify-content-center text-muted py-4">
+                                            <ImageIcon size={24} />
+                                            <span className="small mt-1">Sin imagen</span>
+                                        </div>
+                                    );
+                                })()}
+                                </div>
+                            <div className="modal-body">
                                 <div className="mb-3">
                                     <span className="text-muted small d-block">Nombre del producto:</span>
                                     <h6 className="fw-bold text-dark fs-5">{productoDetalle.nombre}</h6>
@@ -348,7 +387,6 @@ export const InicioDash: React.FC<InicioDashProps> = ({ setActiveTab }) => {
                 </div>
             )}
         </div>
-    );
-};
+    )};
 
 export default InicioDash;
