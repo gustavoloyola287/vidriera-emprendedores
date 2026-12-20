@@ -216,6 +216,7 @@ public class ProductoService implements IProductoService {
         producto.setUrlImagen(dto.getImagenUrl()); // Guarda el Base64 o URL de la imagen
         producto.setCategoria(categoria);
         producto.setEmprendedor(emprendedor);
+
         // El estado "DISPONIBLE" se asigna automáticamente gracias a @PrePersist en la entidad Producto
 
         // 4. Guardar en la base de datos
@@ -231,6 +232,7 @@ public class ProductoService implements IProductoService {
         dto.setPrecio(producto.getPrecio());
         dto.setEstado(producto.getEstado());
         dto.setDestacado(producto.isDestacado());
+        dto.setMotivoRechazo(producto.getMotivoRechazo());
 
         if (producto.getEmprendedor() != null) {
             dto.setIdEmprendedor(producto.getEmprendedor().getId());

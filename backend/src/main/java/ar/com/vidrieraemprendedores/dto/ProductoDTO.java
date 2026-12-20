@@ -4,7 +4,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data; 
 import lombok.NoArgsConstructor;
 import ar.com.vidrieraemprendedores.models.FotoProducto;
-
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -18,6 +17,7 @@ import java.util.List;
 public class ProductoDTO {
     private Long id;
     private String nombre;
+    private String motivoRechazo; 
 
     @NotNull(message = "El precio no puede ser nulo")
     @Positive(message = "El precio debe ser un valor positivo")
@@ -34,12 +34,13 @@ public class ProductoDTO {
     private List<FotoProducto> fotos; // Lista de fotos del producto asociadas de MongoDB
     private String estado; // Estado del producto (DISPONIBLE, NO DISPONIBLE, PENDIENTE)    
     private boolean destacado;
-
 public boolean isDestacado() {
     return destacado;
 }
 
 public void setDestacado(boolean destacado) {
     this.destacado = destacado;
+
 }
+
 }

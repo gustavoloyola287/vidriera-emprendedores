@@ -91,8 +91,9 @@ public class AdminController {
     @PutMapping("/productos/{id}/estado")
     public ResponseEntity<Map<String, String>> cambiarEstadoProducto(
             @PathVariable Long id,
-            @RequestParam String nuevoEstado) {
-        productoService.cambiarEstadoProducto(id, nuevoEstado);
+            @RequestParam String nuevoEstado,
+            @RequestParam(required = false) String motivoRechazo) {
+                productoService.cambiarEstadoProducto(id, nuevoEstado, motivoRechazo);
         return ResponseEntity.ok(Map.of("message", "Estado actualizado correctamente"));
     }
 

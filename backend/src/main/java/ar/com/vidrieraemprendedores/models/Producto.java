@@ -66,5 +66,6 @@ public boolean isDestacado() {
 public void setDestacado(boolean destacado) {
     this.destacado = destacado;
 }
-    
+    @Column(length = 500)
+    private String motivoRechazo; // Para almacenar el motivo de rechazo del producto
 }  
