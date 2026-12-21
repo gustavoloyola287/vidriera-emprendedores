@@ -10,6 +10,7 @@ export interface Producto {
     categoria: string | { id: number; nombre: string; descripcion?: string };
     precio: number | null;
     estado: string;
+    motivoRechazo?: string | null;
 }
 
 interface InicioDashProps {
@@ -313,80 +314,105 @@ export const InicioDash: React.FC<InicioDashProps> = ({ setActiveTab }) => {
             </div>
 
             {/* VISTA EMERGENTE (MODAL) PARA DETALLE DE PRODUCTO */}
-            {productoDetalle && (
-                <div 
-                    className="modal show d-block" 
-                    style={{ backgroundColor: 'rgba(0,0,0,0.5)' }} 
-                    tabIndex={-1}
-                >
-                    <div className="modal-dialog modal-dialog-centered">
-                        <div className="modal-content border-0 shadow-lg rounded-4 p-3">
-                            <div className="modal-header border-0 pb-0">
-                                <h5 className="modal-title fw-bold text-primary">Detalle del Producto</h5>
-                                <button 
-                                    type="button" 
-                                    className="btn-close" 
-                                    onClick={() => setProductoDetalle(null)}
-                                ></button>
+{productoDetalle && (
+    <div 
+        className="modal show d-block" 
+        style={{ backgroundColor: 'rgba(0,0,0,0.5)' }} 
+        tabIndex={-1}
+    >
+        <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content border-0 shadow-lg rounded-4 p-3">
+                <div className="modal-header border-0 pb-0">
+                    <h5 className="modal-title fw-bold text-primary">Detalle del Producto</h5>
+                    <button 
+                        type="button" 
+                        className="btn-close" 
+                        onClick={() => setProductoDetalle(null)}
+                    ></button>
+                </div>
+
+                <div className="modal-body">
+                    {/* Imagen del producto desde fotoPrincipal (Mongo) */}
+                    {(() => {
+                        const srcImg = obtenerSrcImagen(productoDetalle);
+                        return srcImg ? (
+                            <div className="mb-3 p-2 rounded border bg-light text-center">
+                                <img
+                                    src={srcImg}
+                                    alt={productoDetalle.nombre}
+                                    className="rounded border bg-white"
+                                    style={{ width: '100%', maxHeight: '220px', objectFit: 'contain' }}
+                                />
                             </div>
-                            <div className="modal-body">
-                                {/* ✅ NUEVO: Imagen del producto desde fotoPrincipal (Mongo) */}
-                                {(() => {
-                                    const srcImg = obtenerSrcImagen(productoDetalle);
-                                    return srcImg ? (
-                                        <div className="mb-3 p-2 rounded border bg-light text-center">
-                                            <img
-                                                src={srcImg}
-                                                alt={productoDetalle.nombre}
-                                                className="rounded border bg-white"
-                                                style={{ width: '100%', maxHeight: '220px', objectFit: 'contain' }}
-                                            />
-                                        </div>
-                                    ) : (
-                                        <div className="mb-3 p-2 rounded border bg-light d-flex flex-column align-items-center justify-content-center text-muted py-4">
-                                            <ImageIcon size={24} />
-                                            <span className="small mt-1">Sin imagen</span>
-                                        </div>
-                                    );
-                                })()}
-                                </div>
-                            <div className="modal-body">
-                                <div className="mb-3">
-                                    <span className="text-muted small d-block">Nombre del producto:</span>
-                                    <h6 className="fw-bold text-dark fs-5">{productoDetalle.nombre}</h6>
-                                </div>
-                                <div className="row mb-3">
-                                    <div className="col-6">
-                                        <span className="text-muted small d-block">Categoría:</span>
-                                        {/* ✅ CORREGIDO: Manejo seguro de categoría en el modal */}
-                                        <span className="fw-semibold text-secondary">{obtenerNombreCategoria(productoDetalle)}</span>
-                                    </div>
-                                    <div className="col-6">
-                                        <span className="text-muted small d-block">Precio:</span>
-                                        <span className="fw-bold text-success fs-6">
-                                            {productoDetalle.precio ? `$${Number(productoDetalle.precio).toLocaleString('es-AR')}` : 'Consultar'}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="mb-2">
-                                    <span className="text-muted small d-block">Estado en la feria:</span>
-                                    <span className="badge bg-success px-2 py-1">{productoDetalle.estado}</span>
-                                </div>
+                        ) : (
+                            <div className="mb-3 p-2 rounded border bg-light d-flex flex-column align-items-center justify-content-center text-muted py-4">
+                                <ImageIcon size={24} />
+                                <span className="small mt-1">Sin imagen</span>
                             </div>
-                            <div className="modal-footer border-0 pt-0">
-                                <button 
-                                    type="button" 
-                                    className="btn btn-secondary btn-sm px-4" 
-                                    onClick={() => setProductoDetalle(null)}
-                                >
-                                    Cerrar
-                                </button>
-                            </div>
+                        );
+                    })()}
+
+                    <div className="mb-3">
+                        <span className="text-muted small d-block">Nombre del producto:</span>
+                        <h6 className="fw-bold text-dark fs-5">{productoDetalle.nombre}</h6>
+                    </div>
+
+                    <div className="row mb-3">
+                        <div className="col-6">
+                            <span className="text-muted small d-block">Categoría:</span>
+                            <span className="fw-semibold text-secondary">{obtenerNombreCategoria(productoDetalle)}</span>
+                        </div>
+                        <div className="col-6">
+                            <span className="text-muted small d-block">Precio:</span>
+                            <span className="fw-bold text-success fs-6">
+                                {productoDetalle.precio ? `$${Number(productoDetalle.precio).toLocaleString('es-AR')}` : 'Consultar'}
+                            </span>
                         </div>
                     </div>
+
+                    <div className="mb-2">
+                        <span className="text-muted small d-block mb-1">Estado en la feria:</span>
+                        {(() => {
+                            const est = (productoDetalle.estado || '').toUpperCase();
+                            if (est === 'APROBADO' || est === 'DISPONIBLE') {
+                                return <span className="badge bg-success px-2 py-1">{est}</span>;
+                            }
+                            if (est === 'PENDIENTE') {
+                                return <span className="badge bg-warning text-dark px-2 py-1">PENDIENTE</span>;
+                            }
+                            if (est === 'RECHAZADO') {
+                                return <span className="badge bg-danger px-2 py-1">RECHAZADO</span>;
+                            }
+                            return <span className="badge bg-secondary px-2 py-1">{est || 'Sin estado'}</span>;
+                        })()}
+                    </div>
+
+                    {/* Alerta con el motivo de rechazo si el producto fue rechazado */}
+                    {(productoDetalle.estado || '').toUpperCase() === 'RECHAZADO' && (
+                        <div className="alert alert-danger border-danger-subtle rounded-3 mt-3 mb-0 p-3">
+                            <div className="fw-bold small mb-1">⚠️ Motivo de rechazo:</div>
+                            <p className="small mb-0 text-dark">
+                                {productoDetalle.motivoRechazo ||
+                                    'El administrador rechazó la publicación. Revisá los datos o la imagen y volvé a editarlo.'}
+                            </p>
+                        </div>
+                    )}
                 </div>
-            )}
+
+                <div className="modal-footer border-0 pt-0">
+                    <button 
+                        type="button" 
+                        className="btn btn-secondary btn-sm px-4" 
+                        onClick={() => setProductoDetalle(null)}
+                    >
+                        Cerrar
+                    </button>
+                </div>
+            </div>
         </div>
-    )};
+        </div>
+)}
+        </div>
+)}
 
 export default InicioDash;

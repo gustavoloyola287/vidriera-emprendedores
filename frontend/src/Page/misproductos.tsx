@@ -12,6 +12,7 @@ export interface Producto {
     nombreCategoria?: string;
     nombreEmprendedor?: string;
     fotoPrincipal?: { imagenBase64?: string; rutaFoto?: string };
+    motivoRechazo?: string | null;  // ✅ Alineado al backend, puede ser null
 }
 
 const API_BASE_URL = 'http://localhost:8080/api/productos';
