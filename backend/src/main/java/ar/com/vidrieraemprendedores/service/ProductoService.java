@@ -133,9 +133,10 @@ public class ProductoService implements IProductoService {
 
     @Override
     @Transactional
-    public void cambiarEstadoProducto(Long productoId, String nuevoEstado) {
+    public void cambiarEstadoProducto(Long productoId, String nuevoEstado, String motivoRechazo) {
         Producto producto = buscarPorId(productoId);
         producto.setEstado(nuevoEstado.toUpperCase());
+        producto.setMotivoRechazo(motivoRechazo);
         productoRepository.save(producto);
     }
 
@@ -280,6 +281,7 @@ public class ProductoService implements IProductoService {
         }
         // Al editar, vuelve a moderación (regla de negocio):
         producto.setEstado("PENDIENTE");
+            producto.setMotivoRechazo(null);   
         return productoRepository.save(producto);
     }
 

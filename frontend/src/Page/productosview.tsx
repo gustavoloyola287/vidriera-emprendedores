@@ -3,6 +3,7 @@ import { Search, Check, X, Eye, Package, CheckCircle2, AlertTriangle, XCircle, L
 import api from '../services/api'; // ✅ Usamos tu instancia de axios con el token
 
 export interface ProductoItem {
+    motivoRechazo: string;
     isDestacado: any;
     destacado: any;
     id: number;
@@ -24,7 +25,8 @@ export const ProductosView: React.FC = () => {
     const [busqueda, setBusqueda] = useState('');
     const [filtroEstado, setFiltroEstado] = useState<string>('Todos');
     const [productoSeleccionado, setProductoSeleccionado] = useState<ProductoItem | null>(null);
-
+    const [productoRechazar, setProductoRechazar] = useState<{ id: number; nombre?: string } | null>(null);
+    const [motivoRechazoInput, setMotivoRechazoInput] = useState('');
     const [toastInfo, setToastInfo] = useState<{ visible: boolean; mensaje: string; tipo: 'success' | 'warning' | 'danger' }>({ visible: false, mensaje: '', tipo: 'success' });
 
     const mostrarToast = (mensaje: string, tipo: 'success' | 'warning' | 'danger' = 'success') => {
@@ -68,29 +70,62 @@ export const ProductosView: React.FC = () => {
     }, []);
 
     // ✅ Handler real para Aprobar/Rechazar
-    const handleCambiarEstado = async (id: number, nuevoEstado: 'APROBADO' | 'RECHAZADO') => {
-        try {
-            setActionId(id);
-            await api.put(`/api/admin/productos/${id}/estado`, null, {
-                params: { nuevoEstado }
-            });
-            
-            // Actualizamos el estado local inmediatamente para una UI reactiva
-            setProductos(prev => prev.map(p => p.id === id ? { ...p, estado: nuevoEstado } : p));
-            
-            mostrarToast(
-                nuevoEstado === 'APROBADO' ? 'Producto aprobado y publicado' : 'Producto rechazado', 
-                nuevoEstado === 'APROBADO' ? 'success' : 'warning'
-            );
-            setProductoSeleccionado(null); // Cerrar modal si está abierto
-        } catch (error: any) {
-            console.error(error);
-            mostrarToast(error.response?.data?.message || 'Error al cambiar el estado', 'danger');
-        } finally {
-            setActionId(null);
-        }
-    };
+    const handleCambiarEstado = async (
+    id: number,
+    nuevoEstado: 'APROBADO' | 'RECHAZADO',
+    motivoRechazo?: string 
+) => {
+    try {
+        setActionId(id);
+        const motivoLimpio =
+            nuevoEstado === 'RECHAZADO' && motivoRechazo?.trim()
+                ? motivoRechazo.trim()
+                : undefined;
 
+        await api.put(`/api/admin/productos/${id}/estado`, null, {
+            params: {
+                nuevoEstado,
+                ...(motivoLimpio ? { motivoRechazo: motivoLimpio } : {}),
+            },
+        });
+
+        // Actualizamos el estado local inmediatamente para una UI reactiva
+        setProductos((prev) =>
+            prev.map((p) =>
+                p.id === id
+                    ? { ...p, estado: nuevoEstado, motivoRechazo: motivoLimpio }
+                    : p
+            )
+        );
+
+        mostrarToast(
+            nuevoEstado === 'APROBADO' ? 'Producto aprobado y publicado' : 'Producto rechazado',
+            nuevoEstado === 'APROBADO' ? 'success' : 'warning'
+        );
+        setProductoSeleccionado(null); // Cerrar modal de detalle si está abierto
+    } catch (error: any) {
+        console.error(error);
+        mostrarToast(error.response?.data?.message || 'Error al cambiar el estado', 'danger');
+    } finally {
+        setActionId(null);
+    }
+};
+
+const abrirModalRechazo = (prod: { id: number; nombre?: string }) => {
+    setProductoRechazar(prod);
+    setMotivoRechazoInput('');
+};
+
+const confirmarRechazo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!productoRechazar) return;
+
+    const id = productoRechazar.id;
+    const motivo = motivoRechazoInput;
+
+    setProductoRechazar(null);
+    await handleCambiarEstado(id, 'RECHAZADO', motivo);
+};
     const obtenerImagen = (prod: ProductoItem) => {
         if (prod.fotoPrincipal?.imagenBase64) {
             return prod.fotoPrincipal.imagenBase64.startsWith('http') || prod.fotoPrincipal.imagenBase64.startsWith('data:') 
@@ -306,14 +341,14 @@ const handleConfirmarDestacar = async (confirmado: boolean) => {
                                                 {actionId === prod.id ? <Loader2 size={14} className="spinner-border spinner-border-sm" /> : <Check size={14} />}
                                             </button>
                                             <button
-                                                type="button"
-                                                className="btn btn-outline-danger"
-                                                onClick={() => handleCambiarEstado(prod.id, 'RECHAZADO')}
-                                                disabled={prod.estado === 'RECHAZADO' || actionId === prod.id}
-                                                title="Rechazar Producto"
-                                            >
-                                                <X size={14} />
-                                            </button>
+                                            type="button"
+                                            className="btn btn-outline-danger"
+                                            onClick={() => abrirModalRechazo(prod)}
+                                            disabled={prod.estado === 'RECHAZADO' || actionId === prod.id}
+                                            title="Rechazar Producto"
+                                        >
+                                            <X size={14} />
+                                        </button>
                                             <button
                                                 type="button"
                                                 className={`btn ${estaDestacado ? 'btn-warning text-dark' : 'btn-outline-warning'}`}
@@ -335,7 +370,7 @@ const handleConfirmarDestacar = async (confirmado: boolean) => {
     </div>
 </div>
 
-            {/* Modal de Detalle */}
+           {/* Modal de Detalle */}
             {productoSeleccionado && (
                 <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
                     <div className="modal-dialog modal-dialog-centered">
@@ -362,10 +397,93 @@ const handleConfirmarDestacar = async (confirmado: boolean) => {
                                 </ul>
                                 <h6 className="fw-semibold small mb-1">Descripción:</h6>
                                 <p className="text-muted small bg-light p-2 rounded">{productoSeleccionado.descripcion}</p>
+
+                                {/* Motivo de rechazo si el producto está rechazado */}
+                                {productoSeleccionado.estado === 'RECHAZADO' && (
+                                    <div className="alert alert-danger border-danger-subtle rounded-3 mt-3 mb-0 p-2 small">
+                                        <span className="fw-bold d-block mb-1">Motivo de rechazo:</span>
+                                        <span>{productoSeleccionado.motivoRechazo || 'Sin motivo especificado.'}</span>
+                                    </div>
+                                )}
                             </div>
                             <div className="modal-footer">
                                 <button type="button" className="btn btn-sm btn-secondary" onClick={() => setProductoSeleccionado(null)}>Cerrar</button>
                             </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal para Rechazar Producto con Motivo */}
+            {productoRechazar && (
+                <div
+                    className="modal fade show d-block"
+                    tabIndex={-1}
+                    role="dialog"
+                    style={{ backgroundColor: 'rgba(0, 0, 0, 0.55)', zIndex: 1060 }}
+                >
+                    <div className="modal-dialog modal-dialog-centered" role="document">
+                        <div className="modal-content border-0 shadow-lg rounded-4">
+                            <form onSubmit={confirmarRechazo}>
+                                <div className="modal-header border-bottom-0 pb-0">
+                                    <h5 className="modal-title fw-bold text-danger d-flex align-items-center gap-2">
+                                        <X size={20} />
+                                        Rechazar producto
+                                    </h5>
+                                    <button
+                                        type="button"
+                                        className="btn-close"
+                                        aria-label="Cerrar"
+                                        onClick={() => setProductoRechazar(null)}
+                                    />
+                                </div>
+
+                                <div className="modal-body pt-2">
+                                    {productoRechazar.nombre && (
+                                        <p className="text-muted small mb-3">
+                                            Vas a rechazar la publicación{' '}
+                                            <strong className="text-dark">"{productoRechazar.nombre}"</strong>.
+                                        </p>
+                                    )}
+
+                                    <label
+                                        htmlFor="motivoRechazoTextarea"
+                                        className="form-label fw-semibold small"
+                                    >
+                                        Motivo del rechazo{' '}
+                                        <span className="text-muted fw-normal">
+                                            (lo verá el emprendedor)
+                                        </span>
+                                    </label>
+                                    <textarea
+                                        id="motivoRechazoTextarea"
+                                        className="form-control rounded-3"
+                                        rows={3}
+                                        maxLength={500}
+                                        placeholder="Ej: La foto está borrosa o falta detallar el precio/descripción..."
+                                        value={motivoRechazoInput}
+                                        onChange={(e) => setMotivoRechazoInput(e.target.value)}
+                                        autoFocus
+                                    />
+                                    <div className="d-flex justify-content-between mt-1">
+                                        <small className="text-muted">Opcional, hasta 500 caracteres.</small>
+                                        <small className="text-muted">{motivoRechazoInput.length}/500</small>
+                                    </div>
+                                </div>
+
+                                <div className="modal-footer border-top-0 pt-0">
+                                    <button
+                                        type="button"
+                                        className="btn btn-light rounded-3"
+                                        onClick={() => setProductoRechazar(null)}
+                                    >
+                                        Cancelar
+                                    </button>
+                                    <button type="submit" className="btn btn-danger rounded-3 px-4">
+                                        Confirmar rechazo
+                                    </button>
+                                </div>
+                            </form>
                         </div>
                     </div>
                 </div>
@@ -408,6 +526,79 @@ const handleConfirmarDestacar = async (confirmado: boolean) => {
                 >
                     Sí
                 </button>
+                {productoRechazar && (
+    <div
+        className="modal fade show d-block"
+        tabIndex={-1}
+        role="dialog"
+        style={{ backgroundColor: 'rgba(0, 0, 0, 0.55)', zIndex: 1060 }}
+    >
+        <div className="modal-dialog modal-dialog-centered" role="document">
+            <div className="modal-content border-0 shadow-lg rounded-4">
+                <form onSubmit={confirmarRechazo}>
+                    <div className="modal-header border-bottom-0 pb-0">
+                        <h5 className="modal-title fw-bold text-danger d-flex align-items-center gap-2">
+                            <X size={20} />
+                            Rechazar producto
+                        </h5>
+                        <button
+                            type="button"
+                            className="btn-close"
+                            aria-label="Cerrar"
+                            onClick={() => setProductoRechazar(null)}
+                        />
+                    </div>
+
+                    <div className="modal-body pt-2">
+                        {productoRechazar.nombre && (
+                            <p className="text-muted small mb-3">
+                                Vas a rechazar la publicación{' '}
+                                <strong className="text-dark">"{productoRechazar.nombre}"</strong>.
+                            </p>
+                        )}
+
+                        <label
+                            htmlFor="motivoRechazoTextarea"
+                            className="form-label fw-semibold small"
+                        >
+                            Motivo del rechazo{' '}
+                            <span className="text-muted fw-normal">
+                                (lo verá el emprendedor)
+                            </span>
+                        </label>
+                        <textarea
+                            id="motivoRechazoTextarea"
+                            className="form-control rounded-3"
+                            rows={3}
+                            maxLength={500}
+                            placeholder="Ej: La foto está borrosa o falta detallar el precio/descripción..."
+                            value={motivoRechazoInput}
+                            onChange={(e) => setMotivoRechazoInput(e.target.value)}
+                            autoFocus
+                        />
+                        <div className="d-flex justify-content-between mt-1">
+                            <small className="text-muted">Opcional, hasta 500 caracteres.</small>
+                            <small className="text-muted">{motivoRechazoInput.length}/500</small>
+                        </div>
+                    </div>
+
+                    <div className="modal-footer border-top-0 pt-0">
+                        <button
+                            type="button"
+                            className="btn btn-light rounded-3"
+                            onClick={() => setProductoRechazar(null)}
+                        >
+                            Cancelar
+                        </button>
+                        <button type="submit" className="btn btn-danger rounded-3 px-4">
+                            Confirmar rechazo
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+)}
             </div>
         </div>
         

@@ -16,10 +16,9 @@ public interface IProductoService {
     Producto guardarProducto(Producto producto);
     Producto guardarProductoConFoto(String nombre, String descripcion, Double precio, Long idCategoria, Long emprendedorId, MultipartFile foto);
     void eliminarProducto(Long id);
-    
     long contarProductos();
     long contarPendientes();
-    void cambiarEstadoProducto(Long productoId, String nuevoEstado);
+    void cambiarEstadoProducto(Long productoId, String nuevoEstado, String motivoRechazo);
     long contarProductosPorEmprendedor(Long emprendedorId);
     boolean perteneceAEmprendedor(Long productoId, Long emprendedorId);
     List<ProductoDTO> obtenerPorEmprendedor(Long emprendedorId);
