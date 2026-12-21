@@ -3,7 +3,6 @@ import { Search, Check, X, Eye, Package, CheckCircle2, AlertTriangle, XCircle, L
 import api from '../services/api'; // ✅ Usamos tu instancia de axios con el token
 
 export interface ProductoItem {
-    motivoRechazo: string;
     isDestacado: any;
     destacado: any;
     id: number;
@@ -15,6 +14,7 @@ export interface ProductoItem {
     fechaCreacion: string;
     descripcion: string;
     fotoPrincipal?: { imagenBase64?: string; rutaFoto?: string };
+    motivoRechazo?: string | null;
 }
 
 export const ProductosView: React.FC = () => {
