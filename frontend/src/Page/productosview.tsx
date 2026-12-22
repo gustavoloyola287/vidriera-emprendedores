@@ -54,6 +54,7 @@ export const ProductosView: React.FC = () => {
                     fotoPrincipal: p.fotoPrincipal,
                     destacado: esDestacado,
                     isDestacado: esDestacado,
+                    motivoRechazo: p.motivoRechazo || undefined
                 };
             });
             setProductos(datosNormalizados);
@@ -415,118 +416,7 @@ const handleConfirmarDestacar = async (confirmado: boolean) => {
             )}
 
             {/* Modal para Rechazar Producto con Motivo */}
-            {productoRechazar && (
-                <div
-                    className="modal fade show d-block"
-                    tabIndex={-1}
-                    role="dialog"
-                    style={{ backgroundColor: 'rgba(0, 0, 0, 0.55)', zIndex: 1060 }}
-                >
-                    <div className="modal-dialog modal-dialog-centered" role="document">
-                        <div className="modal-content border-0 shadow-lg rounded-4">
-                            <form onSubmit={confirmarRechazo}>
-                                <div className="modal-header border-bottom-0 pb-0">
-                                    <h5 className="modal-title fw-bold text-danger d-flex align-items-center gap-2">
-                                        <X size={20} />
-                                        Rechazar producto
-                                    </h5>
-                                    <button
-                                        type="button"
-                                        className="btn-close"
-                                        aria-label="Cerrar"
-                                        onClick={() => setProductoRechazar(null)}
-                                    />
-                                </div>
-
-                                <div className="modal-body pt-2">
-                                    {productoRechazar.nombre && (
-                                        <p className="text-muted small mb-3">
-                                            Vas a rechazar la publicación{' '}
-                                            <strong className="text-dark">"{productoRechazar.nombre}"</strong>.
-                                        </p>
-                                    )}
-
-                                    <label
-                                        htmlFor="motivoRechazoTextarea"
-                                        className="form-label fw-semibold small"
-                                    >
-                                        Motivo del rechazo{' '}
-                                        <span className="text-muted fw-normal">
-                                            (lo verá el emprendedor)
-                                        </span>
-                                    </label>
-                                    <textarea
-                                        id="motivoRechazoTextarea"
-                                        className="form-control rounded-3"
-                                        rows={3}
-                                        maxLength={500}
-                                        placeholder="Ej: La foto está borrosa o falta detallar el precio/descripción..."
-                                        value={motivoRechazoInput}
-                                        onChange={(e) => setMotivoRechazoInput(e.target.value)}
-                                        autoFocus
-                                    />
-                                    <div className="d-flex justify-content-between mt-1">
-                                        <small className="text-muted">Opcional, hasta 500 caracteres.</small>
-                                        <small className="text-muted">{motivoRechazoInput.length}/500</small>
-                                    </div>
-                                </div>
-
-                                <div className="modal-footer border-top-0 pt-0">
-                                    <button
-                                        type="button"
-                                        className="btn btn-light rounded-3"
-                                        onClick={() => setProductoRechazar(null)}
-                                    >
-                                        Cancelar
-                                    </button>
-                                    <button type="submit" className="btn btn-danger rounded-3 px-4">
-                                        Confirmar rechazo
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            )}
-            {toastDestacar && (
-        <div
-            role="alert"
-            style={{
-                position: 'fixed',
-                bottom: '1.25rem',
-                right: '1.25rem',
-                zIndex: 3000,
-                maxWidth: '360px',
-                backgroundColor: '#ffffff',
-                border: '1px solid #dee2e6',
-                borderLeft: '4px solid #ffc107',
-                borderRadius: '10px',
-                boxShadow: '0 10px 25px rgba(0, 0, 0, 0.15)',
-                padding: '0.85rem 1rem',
-            }}
-        >
-            <div className="fw-semibold small text-dark mb-1">
-                {toastDestacar.destacar
-                    ? '¿Querés destacar este producto?'
-                    : '¿Querés quitar este producto de destacados?'}
-            </div>
-            <div className="text-muted small text-truncate mb-2">{toastDestacar.nombre}</div>
-            <div className="d-flex justify-content-end gap-2">
-                <button
-                    type="button"
-                    className="btn btn-sm btn-outline-secondary px-3"
-                    onClick={() => handleConfirmarDestacar(false)}
-                >
-                    No
-                </button>
-                <button
-                    type="button"
-                    className="btn btn-sm btn-warning text-dark fw-semibold px-3"
-                    onClick={() => handleConfirmarDestacar(true)}
-                >
-                    Sí
-                </button>
-                {productoRechazar && (
+{productoRechazar && (
     <div
         className="modal fade show d-block"
         tabIndex={-1}
@@ -599,12 +489,50 @@ const handleConfirmarDestacar = async (confirmado: boolean) => {
         </div>
     </div>
 )}
+
+{toastDestacar && (
+    <div
+        role="alert"
+        style={{
+            position: 'fixed',
+            bottom: '1.25rem',
+            right: '1.25rem',
+            zIndex: 3000,
+            maxWidth: '360px',
+            backgroundColor: '#ffffff',
+            border: '1px solid #dee2e6',
+            borderLeft: '4px solid #ffc107',
+            borderRadius: '10px',
+            boxShadow: '0 10px 25px rgba(0, 0, 0, 0.15)',
+            padding: '0.85rem 1rem',
+        }}
+    >
+        <div className="fw-semibold small text-dark mb-1">
+            {toastDestacar.destacar
+                ? '¿Querés destacar este producto?'
+                : '¿Querés quitar este producto de destacados?'}
+        </div>
+        <div className="text-muted small text-truncate mb-2">{toastDestacar.nombre}</div>
+        <div className="d-flex justify-content-end gap-2">
+            <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary px-3"
+                onClick={() => handleConfirmarDestacar(false)}
+            >
+                No
+            </button>
+            <button
+                type="button"
+                className="btn btn-sm btn-warning text-dark fw-semibold px-3"
+                onClick={() => handleConfirmarDestacar(true)}
+            >
+                Sí
+            </button>
+        </div>
+    </div>
+)}
             </div>
-        </div>
-        
-    )}
-        </div>
     );
-};
+}
 
 export default ProductosView;
