@@ -248,21 +248,25 @@ const styles: { [key: string]: React.CSSProperties } = {
         gap: '1.5rem',
         alignItems: 'center',
     },
-    imageContainer: {
-        width: '100%',
-        height: '220px',
-        borderRadius: '8px',
-        overflow: 'hidden',
-        backgroundColor: '#f4f6f8',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
+   imageContainer: {
+    width: '100%',
+    height: '240px', // Altura uniforme para que la card nunca cambie de tamaño
+    backgroundColor: '#ffffff',
+    borderRadius: '12px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    padding: '12px',
+    border: '1px solid #f1f5f9',
+},
     image: {
-        width: '100%',
-        height: '100%',
-        objectFit: 'cover',
-    },
+    maxWidth: '100%',
+    maxHeight: '100%',
+    width: 'auto',      // Evita estirar fotos chicas (no pierde calidad ni se pixela)
+    height: 'auto',     // Mantiene la proporción original
+    objectFit: 'contain', // Encuadra la imagen completa sin recortar bordes
+},
     placeholderImage: {
         color: '#888',
         fontSize: '1.1rem',

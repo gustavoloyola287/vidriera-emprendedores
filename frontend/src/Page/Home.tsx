@@ -136,25 +136,45 @@ function Home() {
                 <p style={{ marginTop: '2rem' }}>No se encontraron productos que coincidan con la búsqueda.</p>
             ) : (
                 <div className="cards-container" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' }}>
-                    {productosFiltrados.map((prod) => {
-                        const srcImg = obtenerImagenSrc(prod);
-                        return (
-                            <div className="card-emprendedor" key={prod.id} style={{ border: '1px solid #eee', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', display: 'flex', flexDirection: 'column' }}>
-                                {srcImg ? (
-                                    <img 
-                                        src={srcImg} 
-                                        alt={prod.nombre} 
-                                        style={{ width: '100%', height: '200px', objectFit: 'cover' }}
-                                    />
-                                ) : (
-                                    <div style={{ width: '100%', height: '200px', backgroundColor: '#f4f6f8', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#888' }}>
-                                        Sin imagen
-                                    </div>
-                                )}
-                                
-                                <div className="card-contenido" style={{ padding: '1rem', flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
-                                    <h2 style={{ fontSize: '1.2rem', margin: '0 0 0.5rem 0' }}>{prod.nombre}</h2>
+    {productosFiltrados.map((prod) => {
+        const srcImg = obtenerImagenSrc(prod);
+        return (
+            <div className="card-emprendedor" key={prod.id} style={{ border: '1px solid #eee', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', display: 'flex', flexDirection: 'column', backgroundColor: '#ffffff' }}>
+                <div
+                    style={{
+                        width: '100%',
+                        height: '210px',
+                        backgroundColor: '#ffffff',
+                        borderBottom: '1px solid #f1f5f9',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                        padding: '12px',
+                    }}
+                >
+                    {srcImg ? (
+                        <img
+                            src={srcImg}
+                            alt={prod.nombre}
+                            style={{
+                                maxWidth: '100%',
+                                maxHeight: '100%',
+                                width: 'auto',
+                                height: 'auto',
+                                objectFit: 'contain',
+                            }}
+                        />
+                    ) : (
+                        <div style={{ color: '#888' }}>
+                            Sin imagen
+                        </div>
+                    )}
+                </div>
 
+                <div className="card-contenido" style={{ padding: '1rem', flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+                    <h2 style={{ fontSize: '1.2rem', margin: '0 0 0.5rem 0' }}>{prod.nombre}</h2>
+                    {/* ... resto de la card igual ... */}
                                     {prod.nombreCategoria && (
                                         <span style={{
                                             display: 'inline-block',
